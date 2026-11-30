@@ -54,3 +54,32 @@ def plan(
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(md)
     print(md)
+
+
+@app.command()
+def build(
+    design: str = typer.Argument(..., help="Design IR JSON (see examples/led.json)"),
+    out: str = typer.Option("out", help="Output directory"),
+    route: bool = typer.Option(False, help="Autoroute with Freerouting"),
+) -> None:
+    """Design IR -> KiCad schematic + PCB, with ERC and DRC reports."""
+    from pathlib import Path
+
+    from . import erc, kicad_sch, pcb
+    from .ir import Design
+
+    d = Design.model_validate_json(Path(design).read_text())
+    o = Path(out)
+    for n in d.lonely_nets():
+        print(f"WARN net {n} connects to a single pin")
+    e = erc.run_erc(kicad_sch.write(d, o / f"{d.name}.kicad_sch"))
+    board = pcb.build_pcb(d, o / f"{d.name}.kicad_pcb")
+    if route:
+        pcb.route(board)
+    v = pcb.run_drc(board)
+    for tag, rows in (("ERC", e), ("DRC", v)):
+        for r in rows:
+            print(f"{tag} {r['severity']:7} {r['type']}: {r['description']}")
+    errs = sum(r["severity"] == "error" for r in e + v)
+    print(f"{o}/{d.name}.kicad_sch + .kicad_pcb written, {errs} error(s)")
+    raise typer.Exit(1 if errs else 0)

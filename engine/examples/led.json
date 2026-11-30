@@ -1,0 +1,42 @@
+{
+  "name": "led",
+  "components": [
+    {
+      "ref": "J1",
+      "symbol": "Connector:Conn_01x02_Pin",
+      "value": "",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+      "mpn": "",
+      "pins": {
+        "1": "VIN",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R1",
+      "symbol": "Device:R",
+      "value": "1k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "VIN",
+        "2": "LED_A"
+      }
+    },
+    {
+      "ref": "D1",
+      "symbol": "Device:LED",
+      "value": "green",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "2": "LED_A",
+        "1": "GND"
+      }
+    }
+  ],
+  "power_nets": [
+    "VIN",
+    "GND"
+  ]
+}

@@ -22,3 +22,12 @@ def test_missing_footprint_rejected(tmp_path):
 def test_routes_clean(tmp_path):
     p = pcb.route(pcb.build_pcb(led_board(), tmp_path / "led.kicad_pcb"))
     assert pcb.run_drc(p) == []
+
+
+def test_build_cli(tmp_path):
+    from typer.testing import CliRunner
+
+    from hwagent.cli import app
+    r = CliRunner().invoke(app, ["build", "examples/led.json", "--out", str(tmp_path)])
+    assert (tmp_path / "led.kicad_sch").exists() and (tmp_path / "led.kicad_pcb").exists()
+    assert r.exit_code == 1 and "3 error(s)" in r.output  # unrouted without --route
