@@ -27,3 +27,30 @@ def doctor() -> None:
         bad |= not ok and not skipped
         print(f"{'SKIP' if skipped else 'OK  ' if ok else 'FAIL'} {s.name:8} {detail}")
     raise typer.Exit(1 if bad else 0)
+
+
+@app.command()
+def plan(
+    prompt: str,
+    budget: float = typer.Option(None, help="Max BOM cost in USD, for all boards"),
+    qty: int = typer.Option(1, help="Number of boards"),
+    auto: bool = typer.Option(False, help="Skip the confirmation checkpoint"),
+    offline: bool = typer.Option(False, help="Use cached supplier data only"),
+    out: str = typer.Option("out/bom.md", help="Where to write the report"),
+) -> None:
+    """Prompt -> spec -> sourced, costed BOM."""
+    from pathlib import Path
+
+    from .cache import Cache
+    from .report import markdown
+    from .solver import solve
+    from .spec import parse_intent
+
+    spec = parse_intent(prompt, budget, qty)
+    print(f"{spec.summary}\n" + "\n".join(f"  - {b.role}: {b.query} x{b.qty}" for b in spec.blocks))
+    if not auto and not typer.confirm("Source parts for this?", default=True):
+        raise typer.Exit(1)
+    md = markdown(spec, solve(spec, Cache(), offline))
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text(md)
+    print(md)
