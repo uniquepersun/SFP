@@ -42,7 +42,10 @@ def candidates(query: str, need: int, cache: Cache, offline: bool = False) -> li
         except Exception:
             continue  # one supplier down must not sink the plan; `hw doctor` shows which
     ok = [p for p in out if p.stock >= need and p.price_at(need) is not None]
-    return sorted(ok, key=lambda p: _score(p, need))
+    q = query.lower()
+    exact = [p for p in ok if q in (p.mpn.lower(), p.sku.lower())]
+    # shortcut: an exact MPN/SKU hit beats cheaper fuzzy matches (dev boards, variants); generic queries have none
+    return sorted(exact or ok, key=lambda p: _score(p, need))
 
 
 def solve(spec: Spec, cache: Cache, offline: bool = False) -> list[Line]:

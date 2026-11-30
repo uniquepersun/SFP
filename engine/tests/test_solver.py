@@ -40,3 +40,11 @@ def test_parse_intent_strips_fences(monkeypatch):
         choices=[SimpleNamespace(message=SimpleNamespace(content=reply))]))
     s = parse_intent("p", budget=5, quantity=3)
     assert s.blocks[0].query == "RP2040" and s.budget_usd == 5 and s.quantity == 3
+
+
+def test_exact_mpn_beats_cheaper_fuzzy(monkeypatch):
+    from hwagent import suppliers
+    sup = type("S", (), {"configured": lambda s: True,
+                         "search": lambda s, q, c, limit, offline: [P("RP2040-Zero", 0.5), P("RP2040", 1.0)]})()
+    monkeypatch.setattr(solver, "ALL", [sup])
+    assert [p.mpn for p in solver.candidates("RP2040", 1, Cache(":memory:"))] == ["RP2040"]
