@@ -15,7 +15,10 @@
         "SH": "GND",
         "A5": "CC1",
         "B5": "CC2"
-      }
+      },
+      "edge": "bottom",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "R1",
@@ -26,7 +29,10 @@
       "pins": {
         "1": "CC1",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "R2",
@@ -37,7 +43,10 @@
       "pins": {
         "1": "CC2",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "U1",
@@ -49,7 +58,10 @@
         "3": "VBUS",
         "2": "3V3",
         "1": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "C1",
@@ -60,7 +72,10 @@
       "pins": {
         "1": "VBUS",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "C2",
@@ -71,7 +86,10 @@
       "pins": {
         "1": "3V3",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "U2",
@@ -91,7 +109,10 @@
         "4": "SCL",
         "16": "IO2",
         "7": "IO8"
-      }
+      },
+      "edge": "top",
+      "rotation": 0,
+      "antenna": true
     },
     {
       "ref": "R3",
@@ -102,7 +123,10 @@
       "pins": {
         "1": "3V3",
         "2": "IO2"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "R4",
@@ -113,7 +137,10 @@
       "pins": {
         "1": "3V3",
         "2": "IO8"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "C3",
@@ -124,7 +151,10 @@
       "pins": {
         "1": "3V3",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "C4",
@@ -135,7 +165,10 @@
       "pins": {
         "1": "3V3",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "R5",
@@ -146,7 +179,10 @@
       "pins": {
         "1": "3V3",
         "2": "EN"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "C5",
@@ -157,7 +193,10 @@
       "pins": {
         "1": "EN",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "SW1",
@@ -168,7 +207,10 @@
       "pins": {
         "1": "EN",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "R6",
@@ -179,7 +221,10 @@
       "pins": {
         "1": "3V3",
         "2": "BOOT"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "SW2",
@@ -190,7 +235,10 @@
       "pins": {
         "1": "BOOT",
         "2": "GND"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "J2",
@@ -202,7 +250,10 @@
         "1": "GND",
         "2": "ESP_TX",
         "3": "ESP_RX"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "J3",
@@ -215,7 +266,10 @@
         "2": "GND",
         "3": "SDA",
         "4": "SCL"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "R7",
@@ -226,7 +280,10 @@
       "pins": {
         "1": "3V3",
         "2": "SDA"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     },
     {
       "ref": "R8",
@@ -237,7 +294,10 @@
       "pins": {
         "1": "3V3",
         "2": "SCL"
-      }
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
     }
   ],
   "power_nets": [

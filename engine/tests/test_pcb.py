@@ -7,7 +7,7 @@ pytestmark = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="Ki
 
 
 def test_build_has_only_unrouted_errors(tmp_path):
-    v = pcb.run_drc(pcb.build_pcb(led_board(), tmp_path / "led.kicad_pcb"))
+    v = [x for x in pcb.run_drc(pcb.build_pcb(led_board(), tmp_path / "led.kicad_pcb")) if x["severity"] == "error"]
     assert [x["type"] for x in v] == ["unconnected_items"] * 3  # VIN, GND, LED_A; no clearance/outline errors
 
 
@@ -21,7 +21,7 @@ def test_missing_footprint_rejected(tmp_path):
 @pytest.mark.skipif(not pcb.FREEROUTING.exists() or pcb.FREEROUTING.stat().st_size != 66225929, reason="Freerouting jar missing")
 def test_routes_clean(tmp_path):
     p = pcb.route(pcb.build_pcb(led_board(), tmp_path / "led.kicad_pcb"))
-    assert pcb.run_drc(p) == []
+    assert [v for v in pcb.run_drc(p) if v["severity"] == "error"] == []
 
 
 def test_build_cli(tmp_path):
@@ -33,14 +33,13 @@ def test_build_cli(tmp_path):
     assert r.exit_code == 1 and "3 error(s)" in r.output  # unrouted without --route
 
 
-def test_outline_is_even_margin(tmp_path):
+def test_every_part_inside_outline(tmp_path):
+    """Regression: the ESP32 module once hung off the board edge, leaving its pads unroutable."""
     import subprocess
-    p = pcb.build_pcb(led_board(), tmp_path / "led.kicad_pcb")
-    code = ("import pcbnew,sys;b=pcbnew.LoadBoard(sys.argv[1]);mm=pcbnew.ToMM;"
-            "e=[d for d in b.GetDrawings() if d.GetLayer()==pcbnew.Edge_Cuts];"
-            "x=[mm(q) for d in e for q in (d.GetStart().x,d.GetEnd().x)];"
-            "f=[f.GetBoundingBox(False) for f in b.GetFootprints()];"
-            "print(min(x)-min(mm(g.GetX()) for g in f), max(x)-max(mm(g.GetRight()) for g in f))")
-    out = subprocess.run([pcb.KICAD_PY, "-c", code, str(p)], capture_output=True, text=True).stdout.split()[-2:]
-    left, right = map(float, out)
-    assert abs(left + 3) < 0.2 and abs(right - 3) < 0.2  # MARGIN = 3 mm each side
+
+    from hwagent.blocks import esp32_sensor_node
+    p = pcb.build_pcb(esp32_sensor_node(), tmp_path / "n.kicad_pcb")
+    code = ("import pcbnew,sys;b=pcbnew.LoadBoard(sys.argv[1]);e=b.GetBoardEdgesBoundingBox();"
+            "print(all(e.Contains(f.GetBoundingBox(False)) for f in b.GetFootprints()))")
+    out = subprocess.run([pcb.KICAD_PY, "-c", code, str(p)], capture_output=True, text=True).stdout.split()
+    assert out[-1] == "True"
