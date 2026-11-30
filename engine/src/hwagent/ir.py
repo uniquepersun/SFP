@@ -1,0 +1,35 @@
+"""Design IR: the single source of truth. Components + pin->net connections; everything else derives from it."""
+from pydantic import BaseModel, Field, model_validator
+
+
+class Component(BaseModel):
+    ref: str  # R1, U1...
+    symbol: str  # KiCad "Lib:Name", e.g. "Device:R"
+    value: str = ""
+    footprint: str = ""
+    mpn: str = ""
+    pins: dict[str, str]  # pin number -> net name
+
+
+class Design(BaseModel):
+    name: str
+    components: list[Component]
+    power_nets: list[str] = Field(default_factory=list)  # nets driven from off-board (get PWR_FLAG)
+
+    @model_validator(mode="after")
+    def _check(self):
+        refs = [c.ref for c in self.components]
+        dup = {r for r in refs if refs.count(r) > 1}
+        if dup:
+            raise ValueError(f"duplicate refs: {sorted(dup)}")
+        return self
+
+    def nets(self) -> dict[str, list[tuple[str, str]]]:
+        n: dict[str, list[tuple[str, str]]] = {}
+        for c in self.components:
+            for pin, net in c.pins.items():
+                n.setdefault(net, []).append((c.ref, pin))
+        return n
+
+    def lonely_nets(self) -> list[str]:
+        return [k for k, v in self.nets().items() if len(v) < 2 and k not in self.power_nets]
