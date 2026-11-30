@@ -8,7 +8,7 @@ import pcbnew
 
 FP_LIB = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"
 MM = pcbnew.FromMM
-GAP, MARGIN, ROW_W = 2.0, 3.0, 40.0  # mm
+GAP, MARGIN, ROW_W, MIN_DRILL = 2.0, 3.0, 40.0, 0.3  # mm
 
 
 def build(design: dict, out: str) -> None:
@@ -29,6 +29,9 @@ def build(design: dict, out: str) -> None:
         fp.SetReference(c["ref"])
         fp.SetValue(c["value"] or name)
         for pad in fp.Pads():
+            d = pad.GetDrillSize()
+            if 0 < d.x < MM(MIN_DRILL):  # shortcut: JLC standard min drill; make it a fab-profile setting
+                pad.SetDrillSize(pcbnew.VECTOR2I(MM(MIN_DRILL), MM(MIN_DRILL)))
             n = c["pins"].get(pad.GetNumber())
             if n:
                 pad.SetNet(nets[n])
