@@ -6,6 +6,8 @@ import pcbnew
 mode, pcb, f = sys.argv[1:4]
 board = pcbnew.LoadBoard(pcb)
 if mode == "dsn":
+    for z in [z for z in board.Zones() if not z.GetIsRuleArea()]:
+        board.Remove(z)  # in-memory only: route both layers, the GND pour is added back by the saved board
     ok = pcbnew.ExportSpecctraDSN(board, f)
 else:
     ok = pcbnew.ImportSpecctraSES(board, f)

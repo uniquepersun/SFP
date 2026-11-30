@@ -18,14 +18,15 @@ def build_pcb(design: Design, path: Path) -> Path:
         r = subprocess.run([KICAD_PY, str(Path(__file__).with_name("pcb_build.py")), f.name, str(path)],
                            capture_output=True, text=True)
     if r.returncode or not path.exists():
-        raise RuntimeError(f"pcb build failed: {(r.stderr or r.stdout)[-500:]}")
+        msg = "\n".join(l for l in (r.stderr or r.stdout).splitlines() if "stdpbase" not in l)[-500:]
+        raise RuntimeError(f"pcb build failed (exit {r.returncode}): {msg}")
     return path
 
 
 def run_drc(pcb: Path) -> list[dict]:
     with tempfile.TemporaryDirectory() as d:
         rep = Path(d) / "drc.json"
-        r = subprocess.run([KICAD_CLI, "pcb", "drc", "--format", "json", "--severity-all", "-o", str(rep), str(pcb)],
+        r = subprocess.run([KICAD_CLI, "pcb", "drc", "--format", "json", "--severity-all", "--refill-zones", "--save-board", "-o", str(rep), str(pcb)],
                            capture_output=True, text=True)
         if not rep.exists():
             raise RuntimeError(f"kicad-cli drc failed: {r.stderr or r.stdout}")
