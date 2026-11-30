@@ -27,7 +27,7 @@ def usb_c_power(vbus="VBUS", gnd="GND") -> list[Component]:
     return [Component(
         ref="J1", symbol="Connector:USB_C_Receptacle_PowerOnly_6P", value="USB-C power",
         footprint="Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal",
-        pins={"A9": vbus, "B9": vbus, "A12": gnd, "B12": gnd, "SH": gnd, "A5": "CC1", "B5": "CC2"}),
+        edge="bottom", pins={"A9": vbus, "B9": vbus, "A12": gnd, "B12": gnd, "SH": gnd, "A5": "CC1", "B5": "CC2"}),
         res("5.1k", "CC1", gnd), res("5.1k", "CC2", gnd)]
 
 
@@ -42,7 +42,7 @@ def esp32c3_core(v="3V3", gnd="GND") -> list[Component]:
     UART header for flashing. Exposes IO4=SDA, IO5=SCL via nets."""
     return [
         Component(ref="U2", symbol="RF_Module:ESP32-C3-WROOM-02", value="ESP32-C3-WROOM-02", mpn="ESP32-C3-WROOM-02-N4",
-                  footprint="RF_Module:ESP32-C3-WROOM-02",
+                  footprint="RF_Module:ESP32-C3-WROOM-02", edge="top", antenna=True,
                   pins={"1": v, "9": gnd, "19": gnd, "2": "EN", "8": "BOOT", "11": "ESP_RX", "12": "ESP_TX",
                         "3": "SDA", "4": "SCL", "16": "IO2", "7": "IO8"}),
         res("10k", v, "IO2"), res("10k", v, "IO8"),  # strapping pins: Espressif minimal-system pull-ups (verify vs datasheet)

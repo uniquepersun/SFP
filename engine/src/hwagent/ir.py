@@ -9,6 +9,9 @@ class Component(BaseModel):
     footprint: str = ""
     mpn: str = ""
     pins: dict[str, str]  # pin number -> net name
+    edge: str = ""  # pin to a board edge on the PCB: top|bottom|left|right
+    rotation: int = 0  # degrees, applied before edge placement
+    antenna: bool = False  # radio module: keep copper out of the pad-free end, which must sit at its edge
 
 
 class Design(BaseModel):
