@@ -83,3 +83,25 @@ def build(
     errs = sum(r["severity"] == "error" for r in e + v)
     print(f"{o}/{d.name}.kicad_sch + .kicad_pcb written, {errs} error(s)")
     raise typer.Exit(1 if errs else 0)
+
+
+@app.command()
+def case(
+    pcb: str = typer.Argument(..., help="Board .kicad_pcb from `hw build`"),
+    design: str = typer.Argument(..., help="Design IR JSON (edge hints place connector cutouts)"),
+    out: str = typer.Option("out", help="Output directory"),
+) -> None:
+    """Board -> two-part enclosure (STEP + STL) with a physical fit check."""
+    from pathlib import Path
+
+    from . import enclosure
+    from .ir import Design
+
+    d = Design.model_validate_json(Path(design).read_text())
+    res = enclosure.build(enclosure.read_geometry(Path(pcb)), d)
+    files = enclosure.export(res, Path(out), d.name)
+    w, h, z = res["overall"]
+    print(f"case {w:.1f} x {h:.1f} x {z:.1f} mm; interference base {res['interference']['base']:.2f} mm3, lid {res['interference']['lid']:.2f} mm3")
+    for f in files:
+        print(f"  {f}")
+    raise typer.Exit(1 if max(res["interference"].values()) > 0.01 else 0)
