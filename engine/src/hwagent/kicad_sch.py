@@ -6,8 +6,8 @@ from pathlib import Path
 from .ir import Design
 
 LIBS = Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols")  # shortcut: macOS path, make configurable
-_PIN = re.compile(r'\(pin\s+\S+\s+\S+\s*\(at\s+([-\d.]+)\s+([-\d.]+)\s+[-\d.]+\).*?\(number\s+"([^"]+)"', re.S)
-_cache: dict[str, tuple[str, dict[str, tuple[float, float]]]] = {}
+_PIN = re.compile(r'\(pin\s+(\S+)\s+\S+\s*\(at\s+([-\d.]+)\s+([-\d.]+)\s+[-\d.]+\).*?\(number\s+"([^"]+)"', re.S)
+_cache: dict[str, tuple[str, dict[str, tuple[float, float]], dict[str, str]]] = {}
 
 
 def _extract(text: str, name: str) -> str:
@@ -26,17 +26,25 @@ def _extract(text: str, name: str) -> str:
     raise ValueError(f"unbalanced symbol {name}")
 
 
-def load_symbol(sym: str) -> tuple[str, dict[str, tuple[float, float]]]:
-    """-> (symbol block renamed to 'Lib:Name', pin number -> (x, y) offset in symbol coords)."""
+def load_symbol(sym: str) -> tuple[str, dict[str, tuple[float, float]], dict[str, str]]:
+    """-> (symbol block renamed to 'Lib:Name', pin number -> (x, y) offset in symbol coords, pin number -> type)."""
     if sym in _cache:
         return _cache[sym]
     lib, name = sym.split(":")
-    block = _extract((LIBS / f"{lib}.kicad_sym").read_text(), name)
-    if "(extends" in block:
-        raise NotImplementedError(f"{sym} extends another symbol; pick the base symbol")  # shortcut
-    pins = {num: (float(x), float(y)) for x, y, num in _PIN.findall(block)}
+    text = (LIBS / f"{lib}.kicad_sym").read_text()
+    block = _extract(text, name)
+    ext = re.search(r'\(extends "([^"]+)"\)', block)
+    if ext:  # flatten: take the base symbol, renamed to the child, with the child's Value
+        base = ext.group(1)
+        value = re.search(r'\(property "Value" "([^"]*)"', block)
+        block = _extract(text, base).replace(f'(symbol "{base}"', f'(symbol "{name}"', 1).replace(f'"{base}_', f'"{name}_')
+        if value:
+            block = re.sub(r'\(property "Value" "[^"]*"', f'(property "Value" "{value.group(1)}"', block, count=1)
+    found = _PIN.findall(block)
+    pins = {num: (float(x), float(y)) for _, x, y, num in found}
+    types = {num: t for t, _, _, num in found}
     out = block.replace(f'(symbol "{name}"', f'(symbol "{sym}"', 1)
-    _cache[sym] = (out, pins)
+    _cache[sym] = (out, pins, types)
     return _cache[sym]
 
 
@@ -55,7 +63,7 @@ def write(design: Design, path: Path) -> Path:
     for k, net in enumerate(design.power_nets):
         comps.append(Component(ref=f"#FLG0{k + 1}", symbol="power:PWR_FLAG", value="PWR_FLAG", pins={"1": net}))
     for i, c in enumerate(comps):
-        block, pins = load_symbol(c.symbol)
+        block, pins, types = load_symbol(c.symbol)
         syms[c.symbol] = block
         x, y = 50.8 + (i % 5) * 50.8, 50.8 + (i // 5) * 40.64
         props = [("Reference", c.ref), ("Value", c.value or c.symbol.split(":")[1]), ("Footprint", c.footprint),
@@ -72,6 +80,9 @@ def write(design: Design, path: Path) -> Path:
                 raise KeyError(f"{c.ref} ({c.symbol}) has no pin {num}")
             px, py = pins[num]
             body.append(f'\t(label "{net}" (at {x + px:g} {y - py:g} 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "{_id()}"))')
+        for num, (px, py) in pins.items():  # shortcut: only spare GPIO-like pins get auto no-connect; power/input stay ERC errors
+            if num not in c.pins and types[num] == "bidirectional":
+                body.append(f'\t(no_connect (at {x + px:g} {y - py:g}) (uuid "{_id()}"))')
     text = (f'(kicad_sch (version 20251028) (generator "hwagent") (generator_version "0.1") (uuid "{root}") (paper "A4")\n'
             f'\t(lib_symbols\n' + "\n".join(syms.values()) + '\n\t)\n' + "\n".join(body) +
             '\n\t(sheet_instances (path "/" (page "1")))\n\t(embedded_fonts no)\n)\n')
