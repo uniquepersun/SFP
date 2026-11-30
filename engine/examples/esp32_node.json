@@ -1,0 +1,247 @@
+{
+  "name": "esp32_node",
+  "components": [
+    {
+      "ref": "J1",
+      "symbol": "Connector:USB_C_Receptacle_PowerOnly_6P",
+      "value": "USB-C power",
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal",
+      "mpn": "",
+      "pins": {
+        "A9": "VBUS",
+        "B9": "VBUS",
+        "A12": "GND",
+        "B12": "GND",
+        "SH": "GND",
+        "A5": "CC1",
+        "B5": "CC2"
+      }
+    },
+    {
+      "ref": "R1",
+      "symbol": "Device:R",
+      "value": "5.1k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "CC1",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R2",
+      "symbol": "Device:R",
+      "value": "5.1k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "CC2",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "U1",
+      "symbol": "Regulator_Linear:AMS1117-3.3",
+      "value": "AMS1117-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "mpn": "AMS1117-3.3",
+      "pins": {
+        "3": "VBUS",
+        "2": "3V3",
+        "1": "GND"
+      }
+    },
+    {
+      "ref": "C1",
+      "symbol": "Device:C",
+      "value": "10uF",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "mpn": "",
+      "pins": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "symbol": "Device:C",
+      "value": "22uF",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "U2",
+      "symbol": "RF_Module:ESP32-C3-WROOM-02",
+      "value": "ESP32-C3-WROOM-02",
+      "footprint": "RF_Module:ESP32-C3-WROOM-02",
+      "mpn": "ESP32-C3-WROOM-02-N4",
+      "pins": {
+        "1": "3V3",
+        "9": "GND",
+        "19": "GND",
+        "2": "EN",
+        "8": "BOOT",
+        "11": "ESP_RX",
+        "12": "ESP_TX",
+        "3": "SDA",
+        "4": "SCL",
+        "16": "IO2",
+        "7": "IO8"
+      }
+    },
+    {
+      "ref": "R3",
+      "symbol": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "IO2"
+      }
+    },
+    {
+      "ref": "R4",
+      "symbol": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "IO8"
+      }
+    },
+    {
+      "ref": "C3",
+      "symbol": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C4",
+      "symbol": "Device:C",
+      "value": "10uF",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R5",
+      "symbol": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "EN"
+      }
+    },
+    {
+      "ref": "C5",
+      "symbol": "Device:C",
+      "value": "1uF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "EN",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "SW1",
+      "symbol": "Switch:SW_Push",
+      "value": "RESET",
+      "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+      "mpn": "",
+      "pins": {
+        "1": "EN",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R6",
+      "symbol": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "BOOT"
+      }
+    },
+    {
+      "ref": "SW2",
+      "symbol": "Switch:SW_Push",
+      "value": "BOOT",
+      "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+      "mpn": "",
+      "pins": {
+        "1": "BOOT",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "J2",
+      "symbol": "Connector:Conn_01x03_Pin",
+      "value": "UART",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+      "mpn": "",
+      "pins": {
+        "1": "GND",
+        "2": "ESP_TX",
+        "3": "ESP_RX"
+      }
+    },
+    {
+      "ref": "J3",
+      "symbol": "Connector:Conn_01x04_Pin",
+      "value": "I2C sensor",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "GND",
+        "3": "SDA",
+        "4": "SCL"
+      }
+    },
+    {
+      "ref": "R7",
+      "symbol": "Device:R",
+      "value": "4.7k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "SDA"
+      }
+    },
+    {
+      "ref": "R8",
+      "symbol": "Device:R",
+      "value": "4.7k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "SCL"
+      }
+    }
+  ],
+  "power_nets": [
+    "VBUS",
+    "GND"
+  ]
+}
