@@ -31,3 +31,16 @@ def test_build_cli(tmp_path):
     r = CliRunner().invoke(app, ["build", "examples/led.json", "--out", str(tmp_path)])
     assert (tmp_path / "led.kicad_sch").exists() and (tmp_path / "led.kicad_pcb").exists()
     assert r.exit_code == 1 and "3 error(s)" in r.output  # unrouted without --route
+
+
+def test_outline_is_even_margin(tmp_path):
+    import subprocess
+    p = pcb.build_pcb(led_board(), tmp_path / "led.kicad_pcb")
+    code = ("import pcbnew,sys;b=pcbnew.LoadBoard(sys.argv[1]);mm=pcbnew.ToMM;"
+            "e=[d for d in b.GetDrawings() if d.GetLayer()==pcbnew.Edge_Cuts];"
+            "x=[mm(q) for d in e for q in (d.GetStart().x,d.GetEnd().x)];"
+            "f=[f.GetBoundingBox(False) for f in b.GetFootprints()];"
+            "print(min(x)-min(mm(g.GetX()) for g in f), max(x)-max(mm(g.GetRight()) for g in f))")
+    out = subprocess.run([pcb.KICAD_PY, "-c", code, str(p)], capture_output=True, text=True).stdout.split()[-2:]
+    left, right = map(float, out)
+    assert abs(left + 3) < 0.2 and abs(right - 3) < 0.2  # MARGIN = 3 mm each side

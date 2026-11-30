@@ -41,7 +41,9 @@ def build(design: dict, out: str) -> None:
                                        MM(MARGIN + y) + (fp.GetPosition().y - bb.GetY())))
         board.Add(fp)
         x, row_h = x + w + GAP, max(row_h, h)
-    bb = board.GetBoundingBox()
+    bb = pcbnew.BOX2I()
+    for f in board.GetFootprints():
+        bb.Merge(f.GetBoundingBox(False))  # bodies only; board bbox would include stray text
     x0, y0 = bb.GetX() - MM(MARGIN), bb.GetY() - MM(MARGIN)
     x1, y1 = bb.GetRight() + MM(MARGIN), bb.GetBottom() + MM(MARGIN)
     for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
