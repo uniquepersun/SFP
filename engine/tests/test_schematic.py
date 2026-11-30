@@ -8,7 +8,8 @@ pytestmark = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="Ki
 
 def led_board():
     return Design(name="led", power_nets=["VIN", "GND"], components=[
-        Component(ref="J1", symbol="Connector:Conn_01x02_Pin", pins={"1": "VIN", "2": "GND"}),
+        Component(ref="J1", symbol="Connector:Conn_01x02_Pin",
+                  footprint="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", pins={"1": "VIN", "2": "GND"}),
         Component(ref="R1", symbol="Device:R", value="1k", footprint="Resistor_SMD:R_0603_1608Metric",
                   pins={"1": "VIN", "2": "LED_A"}),
         Component(ref="D1", symbol="Device:LED", value="green", footprint="LED_SMD:LED_0603_1608Metric",
