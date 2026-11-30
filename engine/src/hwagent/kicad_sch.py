@@ -1,0 +1,80 @@
+"""Write a KiCad schematic from the IR. Symbols come from KiCad's own libraries; pins join via net labels."""
+import re
+import uuid
+from pathlib import Path
+
+from .ir import Design
+
+LIBS = Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols")  # shortcut: macOS path, make configurable
+_PIN = re.compile(r'\(pin\s+\S+\s+\S+\s*\(at\s+([-\d.]+)\s+([-\d.]+)\s+[-\d.]+\).*?\(number\s+"([^"]+)"', re.S)
+_cache: dict[str, tuple[str, dict[str, tuple[float, float]]]] = {}
+
+
+def _extract(text: str, name: str) -> str:
+    m = re.search(rf'\n\t\(symbol "{re.escape(name)}"', text)
+    if not m:
+        raise KeyError(f"symbol {name} not found")
+    i, depth, instr = text.index("(", m.start()), 0, False
+    for j in range(i, len(text)):
+        ch = text[j]
+        if ch == '"' and text[j - 1] != "\\":
+            instr = not instr
+        elif not instr:
+            depth += (ch == "(") - (ch == ")")
+            if depth == 0:
+                return text[i:j + 1]
+    raise ValueError(f"unbalanced symbol {name}")
+
+
+def load_symbol(sym: str) -> tuple[str, dict[str, tuple[float, float]]]:
+    """-> (symbol block renamed to 'Lib:Name', pin number -> (x, y) offset in symbol coords)."""
+    if sym in _cache:
+        return _cache[sym]
+    lib, name = sym.split(":")
+    block = _extract((LIBS / f"{lib}.kicad_sym").read_text(), name)
+    if "(extends" in block:
+        raise NotImplementedError(f"{sym} extends another symbol; pick the base symbol")  # shortcut
+    pins = {num: (float(x), float(y)) for x, y, num in _PIN.findall(block)}
+    out = block.replace(f'(symbol "{name}"', f'(symbol "{sym}"', 1)
+    _cache[sym] = (out, pins)
+    return _cache[sym]
+
+
+def _id() -> str:
+    return str(uuid.uuid4())
+
+
+def write(design: Design, path: Path) -> Path:
+    root = _id()
+    syms, body, flagged = {}, [], set()
+    comps = list(design.components)
+    n_pins = {}
+    placed: list[tuple[str, str, float, float]] = []  # (symbol id, ref, x, y)
+    # pwr flags ride along as extra instances
+    from .ir import Component
+    for k, net in enumerate(design.power_nets):
+        comps.append(Component(ref=f"#FLG0{k + 1}", symbol="power:PWR_FLAG", value="PWR_FLAG", pins={"1": net}))
+    for i, c in enumerate(comps):
+        block, pins = load_symbol(c.symbol)
+        syms[c.symbol] = block
+        x, y = 50.8 + (i % 5) * 50.8, 50.8 + (i // 5) * 40.64
+        props = [("Reference", c.ref), ("Value", c.value or c.symbol.split(":")[1]), ("Footprint", c.footprint),
+                 ("Datasheet", ""), ("MPN", c.mpn)]
+        hide = lambda k: " (hide yes)" if k not in ("Reference", "Value") else ""
+        ptxt = "".join(f'\n\t\t(property "{k}" "{v}" (at {x + 3} {y - 3 - 2.5 * j} 0) (effects (font (size 1.27 1.27)){hide(k)}))'
+                       for j, (k, v) in enumerate(props))
+        pin_ids = "".join(f'\n\t\t(pin "{n}" (uuid "{_id()}"))' for n in pins)
+        body.append(f'\t(symbol (lib_id "{c.symbol}") (at {x} {y} 0) (unit 1) (exclude_from_sim no) (in_bom {"no" if c.ref.startswith("#") else "yes"}) '
+                    f'(on_board {"no" if c.ref.startswith("#") else "yes"}) (dnp no) (uuid "{_id()}"){ptxt}{pin_ids}\n'
+                    f'\t\t(instances (project "{design.name}" (path "/{root}" (reference "{c.ref}") (unit 1)))))')
+        for num, net in c.pins.items():
+            if num not in pins:
+                raise KeyError(f"{c.ref} ({c.symbol}) has no pin {num}")
+            px, py = pins[num]
+            body.append(f'\t(label "{net}" (at {x + px:g} {y - py:g} 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "{_id()}"))')
+    text = (f'(kicad_sch (version 20251028) (generator "hwagent") (generator_version "0.1") (uuid "{root}") (paper "A4")\n'
+            f'\t(lib_symbols\n' + "\n".join(syms.values()) + '\n\t)\n' + "\n".join(body) +
+            '\n\t(sheet_instances (path "/" (page "1")))\n\t(embedded_fonts no)\n)\n')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return path
