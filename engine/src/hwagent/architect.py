@@ -1,0 +1,93 @@
+"""Prompt -> Architecture -> Design. The model picks blocks and parameters from the catalog; deterministic code wires them.
+Errors (bad JSON, unknown block, missing dependency, unknown render name) go back to the model for up to `retries` fixes."""
+import json
+import re
+
+from pydantic import BaseModel, Field, ValidationError
+
+from . import llm, render
+from .blocks import BLOCKS, assemble, catalog_text
+from .ir import Design
+
+SYSTEM = """You are a hardware architect. Turn the user's product idea into JSON only (no prose, no code fences):
+{{"name": "short_snake_case", "summary": "one sentence",
+ "blocks": [{{"id": "<block id>", "params": {{}}}}],
+ "render": null,
+ "notes": ["assumptions, limits, things the user should check"]}}
+
+Pick ONLY from these blocks, in dependency order (a block that needs a net comes after the block that provides it):
+{catalog}
+
+Rules:
+- A board needs power (usb_c_power, ldo_3v3) before the MCU block, and exactly one MCU block.
+- Use status_led once per LED and user_button once per button the user wants. Use i2c_header for any I2C sensor/display.
+- If the idea needs something no block provides (battery charging, motors, audio, radios other than WiFi/BLE), still build the
+  closest board from the blocks above and say what is missing in "notes". Never invent block ids.
+- "render": leave null unless the user asked for a specific look. If they did, set
+  {{"finishes": [names], "views": [names], "bg": "dark|white|transparent", "light": "studio|daylight|dramatic|catalog"}}.
+  finish names: {finishes}. view names: {views}.
+"""
+
+
+class BlockUse(BaseModel):
+    id: str
+    params: dict = Field(default_factory=dict)
+
+
+class RenderPrefs(BaseModel):
+    finishes: list[str] = Field(default_factory=list)
+    views: list[str] = Field(default_factory=list)
+    bg: str = "dark"
+    light: str = "studio"
+
+
+class Architecture(BaseModel):
+    name: str
+    summary: str
+    blocks: list[BlockUse]
+    render: RenderPrefs | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
+def slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_") or "board"
+
+
+def _check_render(r: RenderPrefs | None) -> None:
+    if r is None:
+        return
+    bad = [f for f in r.finishes if f not in render.default_gallery()] + [v for v in r.views if v not in render.VIEWS]
+    if bad:
+        raise ValueError(f"unknown render names {bad}; finishes: {list(render.default_gallery())}; views: {list(render.VIEWS)}")
+    if r.bg not in render.BACKGROUNDS or r.light not in render.LIGHTS:
+        raise ValueError(f"bg must be one of {render.BACKGROUNDS}, light one of {list(render.LIGHTS)}")
+
+
+def _parse(text: str) -> Architecture:
+    m = re.search(r"\{.*\}", text, re.S)  # models sometimes wrap JSON in fences or add a sentence
+    if not m:
+        raise ValueError("reply contained no JSON object")
+    try:
+        return Architecture(**json.loads(m.group()))
+    except (json.JSONDecodeError, ValidationError) as e:
+        raise ValueError(f"JSON did not match the schema: {str(e)[:300]}")
+
+
+def architect(prompt: str, complete=llm.complete, retries: int = 3) -> tuple[Architecture, Design]:
+    """Returns (architecture, design). Raises RuntimeError if the model cannot produce a valid design in `retries` fixes."""
+    msgs = [{"role": "system", "content": SYSTEM.format(catalog=catalog_text(), finishes=list(render.default_gallery()),
+                                                          views=list(render.VIEWS))},
+            {"role": "user", "content": prompt}]
+    error = ""
+    for _ in range(retries + 1):
+        reply = complete("architecture", msgs).choices[0].message.content
+        try:
+            arch = _parse(reply)
+            arch.name = slug(arch.name)
+            _check_render(arch.render)
+            design = assemble(arch.name, [(b.id, b.params) for b in arch.blocks])
+            return arch, design
+        except ValueError as e:
+            error = str(e)
+            msgs += [{"role": "assistant", "content": reply}, {"role": "user", "content": f"That was rejected: {error}\nReply with corrected JSON only."}]
+    raise RuntimeError(f"model could not produce a valid design after {retries} fixes; last error: {error}")
