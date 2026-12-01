@@ -54,7 +54,8 @@ def build(geom: dict, design: Design, p: Params = Params()) -> dict:
     tall = max(part_height(q["fp"]) for q in geom["parts"])
     z_board = p.floor + p.standoff  # board underside
     z_top = z_board + bt
-    edge_of = {c.ref: c.edge for c in design.components}
+    # only connectors get wall openings; antenna modules stay behind plastic
+    edge_of = {c.ref: c.edge for c in design.components if not c.antenna}
 
     # cutouts for edge-pinned connectors, decided before the split so they sit fully in the base
     conn_h = max([part_height(q["fp"]) for q in geom["parts"] if edge_of.get(q["ref"])] or [0])
