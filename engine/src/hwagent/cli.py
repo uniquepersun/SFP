@@ -112,8 +112,14 @@ def render(
     pcb: str = typer.Argument(..., help="Board .kicad_pcb"),
     design: str = typer.Argument(..., help="Design IR JSON"),
     out: str = typer.Option("out/renders", help="Output directory"),
+    views: str = typer.Option("hero,exploded,top", help="Comma list: hero,iso,front,back,left,right,top,top_open,low,exploded,open,closeup"),
+    light: str = typer.Option("studio", help="studio | daylight | dramatic | catalog"),
+    finish: str = typer.Option("graphite_smoked", help="graphite_smoked | white_clear | black_matte | aluminum | glossy_color | matte_color"),
+    color: str = typer.Option(None, help="Hex colour, e.g. '#c0392b' (required for *_color finishes)"),
+    bg: str = typer.Option("dark", help="dark | white | transparent (PNG with shadow only)"),
+    quality: str = typer.Option("final", help="draft (fast preview) | final"),
 ) -> None:
-    """Board + case -> hero, exploded and connector-face renders (Blender)."""
+    """Board + case -> product renders, with selectable views, lighting, finish and background (Blender)."""
     from pathlib import Path
 
     from . import enclosure
@@ -124,7 +130,13 @@ def render(
     geom = enclosure.read_geometry(Path(pcb))
     res = enclosure.build(geom, d)
     o = Path(out)
-    files = enclosure.export(res, o, d.name)
+    enclosure.export(res, o, d.name)
     p = enclosure.Params()
-    for f in R.render(Path(pcb), o / f"{d.name}_base.stl", o / f"{d.name}_lid.stl", geom, p.floor + p.standoff, res["overall"], o):
+    try:
+        files = R.render(Path(pcb), o / f"{d.name}_base.stl", o / f"{d.name}_lid.stl", geom, p.floor + p.standoff,
+                         res["overall"], o, views=[v.strip() for v in views.split(",")], light=light, finish=finish,
+                         color=color, bg=bg, quality=quality, design=d)
+    except ValueError as e:
+        raise typer.BadParameter(str(e))
+    for f in files:
         print(f)
