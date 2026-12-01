@@ -167,3 +167,23 @@ def gallery(
     views = ["corner_fr", "front", "top", "bottom"] if quick else R.GALLERY_VIEWS
     print(R.gallery(Path(pcb), o / f"{d.name}_base.stl", o / f"{d.name}_lid.stl", geom, p.floor + p.standoff,
                     res["overall"], o, design=d, quality=quality, views=views, bg=bg))
+
+
+@app.command()
+def design(
+    prompt: str,
+    out: str = typer.Option("out/design", help="Output directory"),
+    auto: bool = typer.Option(False, help="Run without confirmation checkpoints"),
+    gallery: str = typer.Option("full", help="full (13 finishes x 10 views) | quick | none"),
+    route: bool = typer.Option(True, help="Autoroute the PCB"),
+) -> None:
+    """Prompt -> architecture -> schematic -> PCB -> enclosure -> renders -> report."""
+    from pathlib import Path
+
+    from .pipeline import PipelineError, run
+
+    try:
+        run(prompt, Path(out), auto=auto, confirm=lambda m: typer.confirm(m, default=True), gallery=gallery, route=route)
+    except (PipelineError, RuntimeError) as e:
+        print(f"stopped: {e}")
+        raise typer.Exit(1)

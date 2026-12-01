@@ -1,0 +1,112 @@
+"""The autonomous run: prompt -> architecture -> schematic -> PCB -> case -> renders -> report.
+Checkpoints (human-in-the-loop) are a callback; `auto` skips them. Every stage fails loudly with what to look at."""
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+from . import architect as A
+from . import enclosure, erc, kicad_sch, llm, pcb
+from . import render as R
+
+
+class PipelineError(RuntimeError):
+    pass
+
+
+@dataclass
+class Result:
+    out: Path
+    arch: A.Architecture
+    design_path: Path
+    erc: list = field(default_factory=list)
+    drc: list = field(default_factory=list)
+    case: dict = field(default_factory=dict)
+    renders: Path | None = None
+    report: Path | None = None
+
+
+def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
+        complete=llm.complete, gallery: str = "full", route: bool = True, log: Callable[[str], None] = print) -> Result:
+    """gallery: full (13 finishes x 10 views) | quick (4 views) | none."""
+    out.mkdir(parents=True, exist_ok=True)
+    log("1/6 architecture")
+    arch, design = A.architect(prompt, complete)
+    (out / "architecture.json").write_text(arch.model_dump_json(indent=2))
+    dpath = out / f"{design.name}.design.json"
+    dpath.write_text(design.model_dump_json(indent=2))
+    log(f"    {arch.summary}\n    blocks: {', '.join(b.id for b in arch.blocks)}")
+    for n in arch.notes:
+        log(f"    note: {n}")
+    if not auto and not confirm("Proceed with this architecture?"):
+        raise PipelineError("stopped at the architecture checkpoint")
+
+    log("2/6 schematic + ERC")
+    res = Result(out, arch, dpath)
+    res.erc = erc.run_erc(kicad_sch.write(design, out / f"{design.name}.kicad_sch"))
+    errs = [v for v in res.erc if v["severity"] == "error"]
+    if errs:
+        raise PipelineError(f"ERC found {len(errs)} error(s); first: {errs[0]['description']}")
+
+    log("3/6 PCB: placement" + (" + routing" if route else "") + " + DRC")
+    board = pcb.build_pcb(design, out / f"{design.name}.kicad_pcb")
+    if route:
+        pcb.route(board)
+    res.drc = pcb.run_drc(board)
+    derrs = [v for v in res.drc if v["severity"] == "error" and (route or v["type"] != "unconnected_items")]  # unrouted is expected without routing
+    if derrs:
+        raise PipelineError(f"DRC found {len(derrs)} error(s); first: {derrs[0]['type']}: {derrs[0]['description']}")
+    if not auto and not confirm("PCB is DRC-clean. Continue to the enclosure?"):
+        raise PipelineError("stopped at the PCB checkpoint")
+
+    log("4/6 enclosure + fit check")
+    geom = enclosure.read_geometry(board)
+    built = enclosure.build(geom, design)
+    clash = max(built["interference"].values())
+    if clash > 0.01:
+        raise PipelineError(f"enclosure interferes with the board ({clash:.2f} mm3); check part heights")
+    enclosure.export(built, out, design.name)
+    res.case = {"size_mm": [round(v, 1) for v in built["overall"]], "interference_mm3": clash}
+    p = enclosure.Params()
+
+    log(f"5/6 renders ({gallery})")
+    if gallery != "none":
+        base, lid, zb = out / f"{design.name}_base.stl", out / f"{design.name}_lid.stl", p.floor + p.standoff
+        rp = arch.render
+        if rp is None:  # nothing asked for: show every material family in every colour from every angle
+            views = R.GALLERY_VIEWS if gallery == "full" else ["corner_fr", "front", "top", "bottom"]
+            res.renders = R.gallery(board, base, lid, geom, zb, built["overall"], out / "renders", design=design,
+                                    quality="preview", views=views)
+        else:
+            gal = R.default_gallery()
+            variants = {f: gal[f] for f in rp.finishes} or gal
+            views = rp.views or R.GALLERY_VIEWS
+            res.renders = R.gallery(board, base, lid, geom, zb, built["overall"], out / "renders", design=design,
+                                    quality="preview", views=views, variants=variants, bg=rp.bg, light=rp.light)
+
+    log("6/6 report")
+    res.report = write_report(res, design)
+    log(f"done: {res.report}")
+    return res
+
+
+def write_report(res: Result, design) -> Path:
+    warns = [v for v in res.erc + res.drc if v["severity"] == "warning"]
+    lines = [f"# {design.name}", "", res.arch.summary, "", "## Blocks", *[f"- {b.id} {b.params or ''}" for b in res.arch.blocks],
+             "", "## Checks",
+             f"- ERC: {sum(v['severity'] == 'error' for v in res.erc)} errors, {sum(v['severity'] == 'warning' for v in res.erc)} warnings",
+             f"- DRC: {sum(v['severity'] == 'error' for v in res.drc)} errors, {sum(v['severity'] == 'warning' for v in res.drc)} warnings",
+             f"- Enclosure: {res.case['size_mm']} mm, fit interference {res.case['interference_mm3']:.2f} mm3",
+             f"- Components: {len(design.components)}", ""]
+    if res.arch.notes:
+        lines += ["## Notes from the architect", *[f"- {n}" for n in res.arch.notes], ""]
+    lines += ["## Known limits", "- Part heights in the enclosure are estimates, not 3D-model heights.",
+              "- ESP32 strapping-pin pull-ups follow Espressif's minimal-system guidance from memory: verify against the datasheet.",
+              "- Placement and routing are automatic: review the PCB before ordering.", ""]
+    if res.renders:
+        lines += ["## Renders", f"Open {res.renders.relative_to(res.out)}", ""]
+    if warns:
+        lines += [f"## Warnings ({len(warns)})", *sorted({f"- {v['type']}: {v['description']}" for v in warns})[:10], ""]
+    path = res.out / "report.md"
+    path.write_text("\n".join(lines))
+    return path
