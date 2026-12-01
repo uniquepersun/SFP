@@ -21,8 +21,14 @@ VIEWS = {
     "low": dict(az=30, el=8, fstop=7, zoom=1.15),
     "exploded": dict(az=32, el=22, lift=1.15, fstop=14),
     "open": dict(az=28, el=40, lid="off", fstop=11),
+    "corner_fr": dict(az=45, el=38, fstop=11),  # the four top corners, looking down at the product
+    "corner_fl": dict(az=-45, el=38, fstop=11),
+    "corner_br": dict(az=135, el=38, fstop=11),
+    "corner_bl": dict(az=-135, el=38, fstop=11),
+    "bottom": dict(az=0, el=-89, ortho=True, floor=False),  # from underneath, floor hidden
     "closeup": dict(),  # resolved per edge connector, see _closeups
 }
+GALLERY_VIEWS = ["corner_fr", "corner_fl", "corner_br", "corner_bl", "front", "back", "left", "right", "top", "bottom"]
 LIGHTS = {
     "studio": dict(world=((0.035, 0.04, 0.05), (0.55, 0.60, 0.68), 0.7), lights=[
         dict(pos=(0.9, -0.8, 4.2), target_z=0.4, energy=90000, size=(1.4, 1.0), color=(1.0, 0.96, 0.9)),
@@ -48,7 +54,30 @@ FINISHES = {  # base kind/colour, lid kind/colour (linear rgb)
     "matte_color": ("matte", None, "matte", None),  # needs color
 }
 BACKGROUNDS = ("dark", "white", "transparent")
-QUALITY = {"draft": (24, (800, 600)), "final": (96, (1600, 1200))}
+
+
+def _lin(h: str):
+    return list(hex_to_linear(h))
+
+
+def _family(kind_base, base_rgb, kind_lid, lid_rgb):
+    return {"base_kind": kind_base, "base_rgb": list(base_rgb), "lid_kind": kind_lid, "lid_rgb": list(lid_rgb)}
+
+
+# What the agent renders when the prompt names no look: material families x colour options.
+# glass/frosted tint the lid (white = untinted); aluminium and plastic colour the whole case.
+def default_gallery() -> dict[str, dict]:
+    g = {}
+    for name, tint in (("clear", (1.0, 1.0, 1.0)), ("smoke", (0.35, 0.40, 0.45)), ("blue", (0.35, 0.60, 0.95))):
+        g[f"glass_{name}"] = _family("satin", (0.045, 0.05, 0.06), "glass", tint)
+    for name, tint in (("white", (1.0, 1.0, 1.0)), ("smoke", (0.45, 0.50, 0.55)), ("green", (0.5, 0.85, 0.6))):
+        g[f"frosted_{name}"] = _family("satin", (0.75, 0.75, 0.73), "frosted", tint)
+    for name, rgb in (("natural", (0.8, 0.8, 0.82)), ("black", (0.04, 0.04, 0.045)), ("bronze", (0.7, 0.45, 0.25))):
+        g[f"aluminium_{name}"] = _family("metal", rgb, "metal", rgb)
+    for name, hx in (("black", "#1b1b1d"), ("white", "#f2f2ee"), ("red", "#c0392b"), ("blue", "#2563eb")):
+        g[f"plastic_{name}"] = _family("satin", _lin(hx), "satin", _lin(hx))
+    return g
+QUALITY = {"preview": (16, (640, 480)), "draft": (24, (800, 600)), "final": (96, (1600, 1200))}
 
 
 def hex_to_linear(h: str) -> tuple[float, float, float]:
@@ -104,8 +133,10 @@ def resolve_views(names, geom, design, overall) -> list[dict]:
 def render(pcb: Path, base_stl: Path, lid_stl: Path, geom: dict, z_board: float, overall, out: Path,
            views=("hero", "exploded", "top"), light: str = "studio", finish: str = "graphite_smoked",
            color: str | None = None, bg: str = "dark", quality: str = "final", design=None,
-           size: tuple[int, int] | None = None, samples: int | None = None) -> list[Path]:
-    """Render the chosen views. Returns the PNG paths."""
+           size: tuple[int, int] | None = None, samples: int | None = None,
+           variants: dict[str, dict] | None = None) -> list[Path]:
+    """Render the chosen views. With `variants` ({name: finish dict}) every variant is rendered in one Blender
+    session into out/<variant>/<view>.png. Returns the PNG paths."""
     if light not in LIGHTS:
         raise ValueError(f"unknown light {light!r}; choose from {sorted(LIGHTS)}")
     if bg not in BACKGROUNDS:
@@ -126,14 +157,48 @@ def render(pcb: Path, base_stl: Path, lid_stl: Path, geom: dict, z_board: float,
     w, h = size or default_size
     params = {"glb": str(glb), "base": str(base_stl), "lid": str(lid_stl), "z_board": z_board, "overall": list(overall),
               "out": str(out), "w": w, "h": h, "samples": samples or spp, "views": vs, "light": LIGHTS[light],
-              "finish": finish_spec(finish, color), "bg": bg}
+              "finish": finish_spec(finish, color), "bg": bg,
+              "variants": [{"name": n, "finish": f} for n, f in variants.items()] if variants else None}
     with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
         json.dump(params, f)
         f.flush()
         b = subprocess.run([BLENDER, "-b", "-P", str(Path(__file__).with_name("render_blender.py")), "--", f.name],
                            capture_output=True, text=True, timeout=1800)
-    pngs = [out / f"{v['name']}.png" for v in vs]
-    missing = [p.name for p in pngs if not p.exists()]
+    pngs = [out / n / f"{v['name']}.png" for n in (variants or {"": None}) for v in vs]
+    missing = [str(p.relative_to(out)) for p in pngs if not p.exists()]
     if missing:
         raise RuntimeError(f"blender did not produce {missing}: {(b.stderr or b.stdout)[-600:]}")
     return pngs
+
+
+def gallery(pcb: Path, base_stl: Path, lid_stl: Path, geom: dict, z_board: float, overall, out: Path, design=None,
+            quality: str = "draft", views=GALLERY_VIEWS, variants: dict[str, dict] | None = None, bg: str = "dark",
+            light: str = "studio") -> Path:
+    """Render every material family x colour from every view; write out/index.html to browse them. Returns the index."""
+    variants = variants or default_gallery()
+    pngs = render(pcb, base_stl, lid_stl, geom, z_board, overall, out, views=views, light=light, bg=bg, quality=quality,
+                  design=design, variants=variants)
+    return write_index(out, list(variants), [p.stem for p in pngs[:len(pngs) // len(variants)]])
+
+
+def write_index(out: Path, variants: list[str], views: list[str]) -> Path:
+    """Self-contained browse page: one row per variant, thumbnails per view, click to enlarge."""
+    rows = "".join(
+        f'<section><h2>{v.replace("_", " ")}</h2><div class="row">'
+        + "".join(f'<a href="{v}/{w}.png" target="_blank"><img loading="lazy" src="{v}/{w}.png" alt="{v} {w}"><span>{w.replace("_", " ")}</span></a>'
+                  for w in views) + "</div></section>" for v in variants)
+    html = f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Render gallery</title><style>
+:root{{color-scheme:dark light;--bg:#0e1116;--fg:#e8ecf2;--mut:#8a94a6}}
+@media(prefers-color-scheme:light){{:root{{--bg:#f5f6f8;--fg:#15181e;--mut:#5b6472}}}}
+body{{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}}
+h1{{font-size:22px;margin:0 0 4px}}p{{color:var(--mut);margin:0 0 24px}}
+h2{{font-size:15px;text-transform:capitalize;margin:28px 0 10px}}
+.row{{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}}
+a{{position:relative;display:block;border-radius:10px;overflow:hidden;background:#0003;color:inherit;text-decoration:none}}
+img{{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}}
+span{{position:absolute;left:8px;bottom:6px;font-size:12px;padding:1px 7px;border-radius:99px;background:#000a;color:#fff}}
+</style><h1>Render gallery</h1><p>{len(variants)} finishes x {len(views)} views. Click an image to open it full size.</p>{rows}"""
+    path = out / "index.html"
+    path.write_text(html)
+    return path

@@ -3,6 +3,7 @@ Renders the KiCad board GLB + case STLs (case coords: board centred, floor z=0, 
 lighting, case finish and background. All choices arrive resolved in params (see render.py for the presets)."""
 import json
 import math
+import os
 import sys
 
 import bpy
@@ -46,6 +47,16 @@ def material(kind, rgb, name):
     elif kind == "metal":
         b.inputs["Metallic"].default_value = 1.0
         b.inputs["Roughness"].default_value = 0.28
+    elif kind in ("glass", "frosted"):  # rgb is the tint; white = untinted
+        tinted = tuple(rgb) != (1.0, 1.0, 1.0)
+        b.inputs["Roughness"].default_value = 0.02 if kind == "glass" else 0.5
+        b.inputs["Transmission Weight"].default_value = 1.0
+        b.inputs["IOR"].default_value = 1.45 if kind == "glass" else 1.3
+        vol = t.nodes.new("ShaderNodeVolumeAbsorption")
+        vol.inputs["Color"].default_value = (*rgb, 1) if tinted else (0.97, 0.99, 1.0, 1)
+        vol.inputs["Density"].default_value = (0.08 if kind == "glass" else 0.05) if tinted else 0.004
+        t.links.new(vol.outputs["Volume"], t.nodes["Material Output"].inputs["Volume"])
+        b.inputs["Base Color"].default_value = (1, 1, 1, 1)
     elif kind in ("smoked", "clear"):
         b.inputs["Roughness"].default_value = 0.2 if kind == "smoked" else 0.08  # frosted, not glass
         b.inputs["Transmission Weight"].default_value = 1.0
@@ -121,13 +132,10 @@ def main():
     sc.render.film_transparent = P["bg"] == "transparent"
     world(sc, P["bg"], light)
 
-    f = P["finish"]
     bpy.ops.wm.stl_import(filepath=P["base"])
     base = bpy.context.selected_objects[0]
-    base.data.materials.append(material(f["base_kind"], f["base_rgb"], "base"))
     bpy.ops.wm.stl_import(filepath=P["lid"])
     lid = bpy.context.selected_objects[0]
-    lid.data.materials.append(material(f["lid_kind"], f["lid_rgb"], "lid"))
     for o in (base, lid):
         bpy.context.view_layer.objects.active = o
         bpy.ops.object.shade_smooth()
@@ -161,32 +169,49 @@ def main():
         (px, py, pz), tz = lt["pos"], lt["target_z"]
         softbox((px * span, py * span, pz * Z), (0, 0, tz * Z), lt["energy"], (lt["size"][0] * span, lt["size"][1] * span), lt["color"])
 
+    global UNDER  # lights the underside; only enabled for views that look up from below the floor
+    softbox((0, 0, -span * 1.2), (0, 0, 0), 40000, (span * 1.6, span * 1.6), (1.0, 0.97, 0.92))
+    UNDER = bpy.context.object
     bpy.ops.object.camera_add()
     cam = bpy.context.object
     cam.data.clip_start, cam.data.clip_end = 1, 20000
     sc.camera = cam
     cam.data.dof.use_dof = True
 
-    for v in P["views"]:
-        lid.location.z = Z * v.get("lift", 0)
-        lid.hide_render = v.get("lid", "on") == "off"
-        az, el = math.radians(v["az"]), math.radians(v["el"])
-        d = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
-        ext = max(span, Z * 2.3 if v.get("lift") else 0) * 1.1
-        center = Vector(v["focus"]) if v.get("focus") else Vector((0, 0, Z * (0.42 + 0.6 * v.get("lift", 0))))
-        if v.get("ortho"):
-            cam.data.type, cam.data.ortho_scale = "ORTHO", ext * 1.25 / v.get("zoom", 1)
-            cam.data.dof.use_dof = False
-            cam.location = center + d * span * 4
-        else:
-            cam.data.type, cam.data.lens, cam.data.dof.use_dof = "PERSP", v.get("lens", 70), True
-            cam.location = center + d * ext * 2.9 / v.get("zoom", 1)
-            cam.data.dof.focus_distance = (cam.location - center).length
-            cam.data.dof.aperture_fstop = v.get("fstop", 9)
-        look_at(cam, center)
-        sc.render.filepath = f"{P['out']}/{v['name']}.png"
-        bpy.ops.render.render(write_still=True)
+    variants = P.get("variants") or [{"name": "", "finish": P["finish"]}]
+    for var in variants:
+        f = var["finish"]  # swap the case materials, keep the scene (the GLB import is the slow part)
+        for o, kind, rgb in ((base, f["base_kind"], f["base_rgb"]), (lid, f["lid_kind"], f["lid_rgb"])):
+            o.data.materials.clear()
+            o.data.materials.append(material(kind, rgb, f"{var['name']}_{o.name}"))
+        for v in P["views"]:
+            render_view(v, var["name"], sc, cam, lid, floor, span, Z)
     print("RENDER_DEVICE", dev)
+
+
+def render_view(v, variant, sc, cam, lid, floor, span, Z):
+    floor.hide_render = not v.get("floor", True)  # the bottom view looks up from under the floor
+    UNDER.hide_render = v.get("floor", True)
+    lid.location.z = Z * v.get("lift", 0)
+    lid.hide_render = v.get("lid", "on") == "off"
+    az, el = math.radians(v["az"]), math.radians(v["el"])
+    direction = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+    ext = max(span, Z * 2.3 if v.get("lift") else 0) * 1.1
+    center = Vector(v["focus"]) if v.get("focus") else Vector((0, 0, Z * (0.42 + 0.6 * v.get("lift", 0))))
+    if v.get("ortho"):
+        cam.data.type, cam.data.ortho_scale = "ORTHO", ext * 1.25 / v.get("zoom", 1)
+        cam.data.dof.use_dof = False
+        cam.location = center + direction * span * 4
+    else:
+        cam.data.type, cam.data.lens, cam.data.dof.use_dof = "PERSP", v.get("lens", 70), True
+        cam.location = center + direction * ext * 2.9 / v.get("zoom", 1)
+        cam.data.dof.focus_distance = (cam.location - center).length
+        cam.data.dof.aperture_fstop = v.get("fstop", 9)
+    look_at(cam, center)
+    outdir = os.path.join(P["out"], variant) if variant else P["out"]
+    os.makedirs(outdir, exist_ok=True)
+    sc.render.filepath = os.path.join(outdir, v["name"] + ".png")
+    bpy.ops.render.render(write_still=True)
 
 
 main()

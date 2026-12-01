@@ -140,3 +140,30 @@ def render(
         raise typer.BadParameter(str(e))
     for f in files:
         print(f)
+
+
+@app.command()
+def gallery(
+    pcb: str = typer.Argument(..., help="Board .kicad_pcb"),
+    design: str = typer.Argument(..., help="Design IR JSON"),
+    out: str = typer.Option("out/gallery", help="Output directory"),
+    quality: str = typer.Option("draft", help="draft (fast) | final"),
+    bg: str = typer.Option("dark", help="dark | white | transparent"),
+    quick: bool = typer.Option(False, help="Only 4 views per finish (front, corner, top, bottom)"),
+) -> None:
+    """Render the default gallery: glass, frosted, aluminium and plastic in several colours, from every angle."""
+    from pathlib import Path
+
+    from . import enclosure
+    from . import render as R
+    from .ir import Design
+
+    d = Design.model_validate_json(Path(design).read_text())
+    geom = enclosure.read_geometry(Path(pcb))
+    res = enclosure.build(geom, d)
+    o = Path(out)
+    enclosure.export(res, o, d.name)
+    p = enclosure.Params()
+    views = ["corner_fr", "front", "top", "bottom"] if quick else R.GALLERY_VIEWS
+    print(R.gallery(Path(pcb), o / f"{d.name}_base.stl", o / f"{d.name}_lid.stl", geom, p.floor + p.standoff,
+                    res["overall"], o, design=d, quality=quality, views=views, bg=bg))
