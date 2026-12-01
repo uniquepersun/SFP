@@ -28,6 +28,9 @@ class Params:
     ledge: float = 2.5  # how far base ledges reach under the board
     peg: float = 0.7  # lid pegs stay inside the board's 0.8 mm keep-out margin
     corner: float = 2.0  # outer vertical corner radius
+    foot_d: float = 7.0  # rubber-foot pocket diameter (4 corners)
+    foot_depth: float = 0.6
+    label: tuple = (24.0, 10.0, 0.3)  # label recess w, h, depth on the underside
     edge_round: float = 0.8  # outer top/bottom edge radius
 
 
@@ -93,6 +96,11 @@ def build(geom: dict, design: Design, p: Params = Params()) -> dict:
             base = base.union(box(min(lx, lx - sx * (p.clearance + p.ledge)), min(sy * hy, sy * hy - sy * (p.clearance + p.ledge)),
                                   p.floor, max(lx, lx - sx * (p.clearance + p.ledge)),
                                   max(sy * hy, sy * hy - sy * (p.clearance + p.ledge)), z_board))
+    inset = p.foot_d / 2 + p.corner + 1.5  # pockets for adhesive rubber feet, and a recess for a label or QR code
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            base = base.cut(cq.Workplane("XY").circle(p.foot_d / 2).extrude(p.foot_depth).translate((sx * (ow - inset), sy * (oh - inset), 0)))
+    base = base.cut(box(-p.label[0] / 2, -p.label[1] / 2, 0, p.label[0] / 2, p.label[1] / 2, p.label[2]))
     half = p.wall / 2  # step in the inner half of the wall top; the lid lip sits in it, never inside the cavity
     ring = lambda r, z0, z1: box(-hx - r, -hy - r, z0, hx + r, hy + r, z1).cut(box(-hx, -hy, z0 - 1, hx, hy, z1 + 1))
     base = base.cut(ring(half, z_split - p.lip, z_split + 1))
