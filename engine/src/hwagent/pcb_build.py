@@ -162,6 +162,8 @@ def build(design: dict, out: str) -> None:
         z.SetLayer(pcbnew.B_Cu)
         z.SetNet(nets[gnd])
         z.SetMinThickness(MM(0.2))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)  # solid pad connections: thin thermal spokes starve on small pads
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)  # no orphaned copper islands
         o = z.Outline()
         o.NewOutline()
         for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
