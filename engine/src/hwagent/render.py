@@ -9,7 +9,7 @@ BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"  # shortcut: macOS 
 
 
 def render(pcb: Path, base_stl: Path, lid_stl: Path, geom: dict, z_board: float, overall, out: Path,
-           flip_y: bool = False, size: tuple[int, int] = (1600, 1200)) -> list[Path]:
+           flip_y: bool = False, size: tuple[int, int] = (1600, 1200), samples: int = 96, look: str = "graphite") -> list[Path]:
     """Hero, exploded and USB-face renders of board + case. geom = enclosure.read_geometry(pcb)."""
     out.mkdir(parents=True, exist_ok=True)
     x0, y0, x1, y1 = geom["outline"]
@@ -21,7 +21,7 @@ def render(pcb: Path, base_stl: Path, lid_stl: Path, geom: dict, z_board: float,
     if not glb.exists():
         raise RuntimeError(f"glb export failed: {(r.stderr or r.stdout)[-300:]}")
     params = {"glb": str(glb), "base": str(base_stl), "lid": str(lid_stl), "z_board": z_board, "overall": list(overall),
-              "out": str(out), "flip_y": flip_y, "w": size[0], "h": size[1]}
+              "out": str(out), "flip_y": flip_y, "w": size[0], "h": size[1], "samples": samples, "look": look}
     with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
         json.dump(params, f)
         f.flush()
