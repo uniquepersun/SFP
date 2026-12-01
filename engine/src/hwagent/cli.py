@@ -105,3 +105,26 @@ def case(
     for f in files:
         print(f"  {f}")
     raise typer.Exit(1 if max(res["interference"].values()) > 0.01 else 0)
+
+
+@app.command()
+def render(
+    pcb: str = typer.Argument(..., help="Board .kicad_pcb"),
+    design: str = typer.Argument(..., help="Design IR JSON"),
+    out: str = typer.Option("out/renders", help="Output directory"),
+) -> None:
+    """Board + case -> hero, exploded and connector-face renders (Blender)."""
+    from pathlib import Path
+
+    from . import enclosure
+    from . import render as R
+    from .ir import Design
+
+    d = Design.model_validate_json(Path(design).read_text())
+    geom = enclosure.read_geometry(Path(pcb))
+    res = enclosure.build(geom, d)
+    o = Path(out)
+    files = enclosure.export(res, o, d.name)
+    p = enclosure.Params()
+    for f in R.render(Path(pcb), o / f"{d.name}_base.stl", o / f"{d.name}_lid.stl", geom, p.floor + p.standoff, res["overall"], o):
+        print(f)
