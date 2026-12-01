@@ -27,6 +27,8 @@ class Params:
     fit: float = 0.25  # lip-to-wall gap
     ledge: float = 2.5  # how far base ledges reach under the board
     peg: float = 0.7  # lid pegs stay inside the board's 0.8 mm keep-out margin
+    corner: float = 2.0  # outer vertical corner radius
+    edge_round: float = 0.8  # outer top/bottom edge radius
 
 
 def part_height(fp: str) -> float:
@@ -43,6 +45,11 @@ def read_geometry(pcb: Path) -> dict:
 
 def box(x0, y0, z0, x1, y1, z1) -> cq.Workplane:
     return cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
+
+
+def rbox(x0, y0, z0, x1, y1, z1, r: float) -> cq.Workplane:
+    """Box with rounded vertical corners (outer shell only; cavities stay sharp so the fit check is unchanged)."""
+    return box(x0, y0, z0, x1, y1, z1).edges("|Z").fillet(r)
 
 
 def build(geom: dict, design: Design, p: Params = Params()) -> dict:
@@ -79,7 +86,7 @@ def build(geom: dict, design: Design, p: Params = Params()) -> dict:
 
     ow, oh = hx + p.wall, hy + p.wall
     # --- base: tray up to z_split, corner ledges under the board
-    base = box(-ow, -oh, 0, ow, oh, z_split).cut(box(-hx, -hy, p.floor, hx, hy, z_split + 1))
+    base = rbox(-ow, -oh, 0, ow, oh, z_split, p.corner).faces("<Z").edges().fillet(p.edge_round).cut(box(-hx, -hy, p.floor, hx, hy, z_split + 1))
     for sx in (-1, 1):
         for sy in (-1, 1):
             lx = sx * (hx - 0.0)
@@ -94,7 +101,7 @@ def build(geom: dict, design: Design, p: Params = Params()) -> dict:
 
     # --- lid: shell from z_split up to the tallest part + 1 mm, with an inner lip and pegs pressing on the board
     z_lid_top = z_top + tall + 1.0 + p.wall
-    lid = box(-ow, -oh, z_split, ow, oh, z_lid_top).cut(box(-hx, -hy, z_split - 1, hx, hy, z_lid_top - p.wall))
+    lid = rbox(-ow, -oh, z_split, ow, oh, z_lid_top, p.corner).faces(">Z").edges().fillet(p.edge_round).cut(box(-hx, -hy, z_split - 1, hx, hy, z_lid_top - p.wall))
     lid = lid.union(ring(half - p.fit, z_split - p.lip, z_split))
     for c in cuts:
         lid = lid.cut(c)  # the lip must not block the connector opening
