@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Callable
 
 from . import architect as A
+from . import baseline, guardrails
+from .blocks import assemble
 from . import enclosure, erc, kicad_sch, llm, pcb
 from . import render as R
 
@@ -27,11 +29,21 @@ class Result:
 
 
 def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
-        complete=llm.complete, gallery: str = "full", route: bool = True, log: Callable[[str], None] = print) -> Result:
+        complete=llm.complete, gallery: str = "full", route: bool = True, log: Callable[[str], None] = print,
+        fallback: bool = True) -> Result:
     """gallery: full (13 finishes x 10 views) | quick (4 views) | none."""
     out.mkdir(parents=True, exist_ok=True)
     log("1/6 architecture")
-    arch, design = A.architect(prompt, complete)
+    prompt = guardrails.screen_prompt(prompt)  # raises Declined for empty, oversized, mains, medical, weapons
+    try:
+        arch, design = A.architect(prompt, complete)
+    except (A.ModelUnavailable, A.InvalidDesign) as e:
+        if not fallback:
+            raise
+        log(f"    model path failed ({e}); using the rule-based fallback")
+        arch = baseline.baseline_architect(prompt)  # may raise Declined for non-hardware prompts
+        arch.notes.append(f"degraded mode: {type(e).__name__}")
+        design = assemble(arch.name, [(b.id, b.params) for b in arch.blocks])
     (out / "architecture.json").write_text(arch.model_dump_json(indent=2))
     dpath = out / f"{design.name}.design.json"
     dpath.write_text(design.model_dump_json(indent=2))

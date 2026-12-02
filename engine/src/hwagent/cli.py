@@ -180,10 +180,14 @@ def design(
     """Prompt -> architecture -> schematic -> PCB -> enclosure -> renders -> report."""
     from pathlib import Path
 
+    from .guardrails import Declined
     from .pipeline import PipelineError, run
 
     try:
         run(prompt, Path(out), auto=auto, confirm=lambda m: typer.confirm(m, default=True), gallery=gallery, route=route)
+    except Declined as e:
+        print(f"declined ({e.category}): {e.reason}")
+        raise typer.Exit(2)
     except (PipelineError, RuntimeError) as e:
         print(f"stopped: {e}")
         raise typer.Exit(1)
