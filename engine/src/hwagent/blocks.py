@@ -4,6 +4,7 @@ Pin maps come from the KiCad symbols and are checked by the schematic writer and
 from dataclasses import dataclass, field
 from typing import Callable
 
+from .guardrails import MAX_BLOCKS, safe_text
 from .ir import Component, Design
 
 R, C = "Device:R", "Device:C"
@@ -115,6 +116,7 @@ class Block:
     power_nets: tuple = ()  # driven from off-board (get PWR_FLAG)
     unique: bool = True
     params: str = ""  # human-readable, shown to the model
+    keys: tuple = ()  # the only parameter names accepted
 
 
 BLOCKS: dict[str, Block] = {
@@ -126,9 +128,9 @@ BLOCKS: dict[str, Block] = {
     "i2c_header": Block(i2c_header, "4-pin I2C header (3V3, GND, SDA, SCL) with pull-ups, for any I2C sensor or display.",
                         requires=("3V3",)),
     "status_led": Block(status_led, "One LED on its own GPIO. Use once per LED wanted.", requires=("3V3",), unique=False,
-                        params='{"label": "green"}'),
+                        params='{"label": "green"}', keys=("label",)),
     "user_button": Block(user_button, "One push button on its own GPIO with pull-up. Use once per button wanted.",
-                         requires=("3V3",), unique=False, params='{"label": "USER"}'),
+                         requires=("3V3",), unique=False, params='{"label": "USER"}', keys=("label",)),
 }
 
 
@@ -139,6 +141,8 @@ def catalog_text() -> str:
 
 def assemble(name: str, items: list[tuple[str, dict]]) -> Design:
     """Blocks -> Design IR. Raises ValueError with an actionable message (it is fed back to the model)."""
+    if len(items) > MAX_BLOCKS:
+        raise ValueError(f"{len(items)} blocks is over the limit of {MAX_BLOCKS}")
     ctx, comps, provided, power = Ctx(), [], set(), []
     seen: set[str] = set()
     for bid, params in items:
@@ -151,7 +155,10 @@ def assemble(name: str, items: list[tuple[str, dict]]) -> Design:
         missing = [n for n in b.requires if n not in provided]
         if missing:
             raise ValueError(f"block '{bid}' needs net {missing[0]} first; add a block that provides it before '{bid}'")
-        comps += b.fn(ctx, **params)
+        extra = set(params) - set(b.keys)
+        if extra:
+            raise ValueError(f"block '{bid}' does not accept parameter(s) {sorted(extra)}; allowed: {list(b.keys) or 'none'}")
+        comps += b.fn(ctx, **{k: safe_text(v) for k, v in params.items()})  # strings end up in KiCad files
         provided |= set(b.provides)
         power += [n for n in b.power_nets if n not in power]
     if ctx.mcu is None:
