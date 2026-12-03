@@ -39,6 +39,15 @@ def dialog(message: str, buttons: list[str], title: str = "Idea-to-Hardware Agen
     return button, text
 
 
+def _input(prompt: str) -> str:
+    """input() that treats end-of-input (no keyboard, piped, CI) as 'accept the default' instead of crashing."""
+    try:
+        return input(prompt)
+    except EOFError:
+        print()
+        return ""
+
+
 class UI:
     """Terminal interaction. Subclassed by tests with scripted answers."""
 
@@ -50,7 +59,7 @@ class UI:
         for i, o in enumerate(options, 1):
             self.say(f"  {i}) {o}")
         while True:
-            raw = input(f"Choose 1-{len(options)} [{default + 1}]: ").strip()
+            raw = _input(f"Choose 1-{len(options)} [{default + 1}]: ").strip()
             if not raw:
                 return default
             if raw.isdigit() and 1 <= int(raw) <= len(options):
@@ -58,11 +67,11 @@ class UI:
             self.say("  Please type one of the numbers shown.")
 
     def confirm(self, prompt: str, default: bool = True) -> bool:
-        raw = input(f"{prompt} [{'Y/n' if default else 'y/N'}]: ").strip().lower()
+        raw = _input(f"{prompt} [{'Y/n' if default else 'y/N'}]: ").strip().lower()
         return default if not raw else raw.startswith("y")
 
     def text(self, prompt: str, default: str = "") -> str:
-        raw = input(f"{prompt}{f' [{default}]' if default else ''}: ").strip()
+        raw = _input(f"{prompt}{f' [{default}]' if default else ''}: ").strip()
         return raw or default
 
     def secret(self, prompt: str) -> str:

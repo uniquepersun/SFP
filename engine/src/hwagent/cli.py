@@ -91,6 +91,9 @@ def build(
     route: bool = typer.Option(False, help="Autoroute with Freerouting"),
 ) -> None:
     """Design IR -> KiCad schematic + PCB, with ERC and DRC reports."""
+    from . import tools
+
+    tools.preflight("kicad", *(["java", "freerouting"] if route else []))
     from pathlib import Path
 
     from . import erc, kicad_sch, pcb
@@ -120,6 +123,9 @@ def case(
     out: str = typer.Option("out", help="Output directory"),
 ) -> None:
     """Board -> two-part enclosure (STEP + STL) with a physical fit check."""
+    from . import tools
+
+    tools.preflight("kicad")
     from pathlib import Path
 
     from . import enclosure
@@ -148,6 +154,9 @@ def render(
     quality: str = typer.Option("final", help="draft (fast preview) | final"),
 ) -> None:
     """Board + case -> product renders, with selectable views, lighting, finish and background (Blender)."""
+    from . import tools
+
+    tools.preflight("kicad", "blender")
     from pathlib import Path
 
     from . import enclosure
@@ -180,6 +189,9 @@ def gallery(
     quick: bool = typer.Option(False, help="Only 4 views per finish (front, corner, top, bottom)"),
 ) -> None:
     """Render the default gallery: glass, frosted, aluminium and plastic in several colours, from every angle."""
+    from . import tools
+
+    tools.preflight("kicad", "blender")
     from pathlib import Path
 
     from . import enclosure
@@ -206,6 +218,11 @@ def design(
     route: bool = typer.Option(True, help="Autoroute the PCB"),
 ) -> None:
     """Prompt -> architecture -> schematic -> PCB -> enclosure -> renders -> report."""
+    from . import config, tools
+
+    tools.preflight("kicad", *(["java", "freerouting"] if route else []), *(["blender"] if gallery != "none" else []))
+    if not any(config.keys_present().values()):
+        print("Tip: no language-model API key found, so the rule-based mode is used. `hw setup --keys` adds a free one in a minute.")
     from pathlib import Path
 
     from .guardrails import Declined
@@ -230,6 +247,9 @@ def eval_cmd(
     sweep: bool = typer.Option(False, help="Run the model-free backend sweep instead of the agent test set"),
 ) -> None:
     """Score the agent on the labelled test set (decisions, guardrails, then the real backend), or sweep the backend."""
+    from . import tools
+
+    tools.preflight("kicad", *(["java", "freerouting"] if route else []))
     import json
     from pathlib import Path
 
@@ -264,3 +284,21 @@ def main() -> None:
     except Exception as e:
         crash.handle_crash(e, sys.argv)
         sys.exit(1)
+
+
+@app.command()
+def setup(
+    dry_run: bool = typer.Option(False, help="Show what would be done without installing or changing anything"),
+    keys: bool = typer.Option(False, "--keys", help="Only walk through adding a language-model API key"),
+    no_popups: bool = typer.Option(False, help="Use the terminal only (no windows)"),
+) -> None:
+    """Find what is installed, install what is missing (Homebrew or official downloads), and help add an API key."""
+    import os
+
+    from . import setup_cmd
+    from .ui import UI
+
+    if no_popups:
+        os.environ["HW_NO_POPUP"] = "1"
+    ui = UI()
+    raise typer.Exit(setup_cmd.run_setup(ui, setup_cmd.Actions(ui, dry_run), keys_only=keys))

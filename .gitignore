@@ -14,3 +14,4 @@ hs_err_pid*.log
 **/eval/results_v1/*_builds/
 docs/demo.mp4
 *.zip
+.DS_Store

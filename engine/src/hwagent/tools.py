@@ -264,3 +264,11 @@ def java() -> str:
 
 def freerouting_jar() -> Path:
     return require("freerouting").path
+
+
+def preflight(*names: str) -> None:
+    """Check several tools at once so the user gets ONE message listing everything that is missing, before any work starts."""
+    bad = [find(n) for n in names if not find(n).ok]
+    if bad:
+        what = "; ".join(f"{LABEL[f.name]}: {f.problem}" for f in bad)
+        raise SetupError(f"Missing or unusable: {what}.", "Run `hw setup`: it finds, installs or locates them for you. `hw doctor` shows the details.", bad[0].name)
