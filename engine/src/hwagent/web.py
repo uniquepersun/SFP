@@ -166,6 +166,12 @@ def _free_port(start: int) -> int:
 
 def serve(port: int = 8765, open_browser: bool = True, open_run: Path | None = None) -> None:
     ROOT.mkdir(parents=True, exist_ok=True)
+    for d in sorted(ROOT.iterdir()):  # finished runs reopen after a restart
+        f = d / "events.jsonl"
+        if f.exists() and d.name not in RUNS:
+            r = RUNS[d.name] = Run(d.name, d)
+            r.events = [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
+            r.done = True
     port = _free_port(port)
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/" + (f"#run={load_run(open_run).id}" if open_run else "")
