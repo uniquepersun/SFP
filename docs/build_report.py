@@ -84,7 +84,7 @@ check (enclosure vs board bodies). Models are pluggable through LiteLLM (Groq, G
 and a keyword-based degraded mode when no model is reachable. Part data comes from cached supplier adapters (JLC/LCSC live; Mouser/DigiKey need keys).</p>
 
 <h2>3. Evaluation results</h2>
-<p class="sub">Test set: {len(cases)} labelled cases ({', '.join(f'{len(v)} {k}' for k, v in cats.items())}). "Baseline" is a rule-based architect (no model). v1 = first run, v2 = after fixing the bugs the evaluation exposed.</p>
+<p class="sub">Test set: {len(cases)} labelled cases ({', '.join(f'{len(v)} {k}' for k, v in cats.items())}). "Baseline" is a rule-based architect (no model). v1 = first run (41 cases), v2 = after fixing the bugs the evaluation exposed (42 cases: v2 adds case E10 and \"no look requested\" checks that catch a bug found while preparing the demo). The backend sweep ran before the schematic sheet-size change, which does not affect ERC, DRC or fit.</p>
 <div class="warn">{model_note}</div>
 <table><tr><th>Metric (on the {len(cases)}-case test set)</th><th>Baseline v1</th><th>Baseline v2</th><th>Language model</th></tr>
 {metric_row('Overall pass rate (all checks incl. backend)', 'pass_rate')}

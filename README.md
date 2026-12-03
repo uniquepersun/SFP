@@ -51,7 +51,7 @@ dashboard. Prove a key works with `uv run hw doctor --ping`.
 ## Evaluate
 
 ```bash
-uv run hw eval --system baseline          # 41 labelled cases, rule-based architect (no key needed)
+uv run hw eval --system baseline          # 42 labelled cases, rule-based architect (no key needed)
 uv run hw eval --system model             # same cases with your configured model -> eval/results/model.json
 uv run hw eval --sweep                    # 26 block combinations through the full backend (no model)
 python3 ../docs/build_report.py           # rebuilds docs/report.pdf from the result files

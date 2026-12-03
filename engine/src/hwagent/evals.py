@@ -45,6 +45,8 @@ def judge(expect: dict, arch, schematic_text: str = "") -> dict:
         checks["finishes"] = bool(r) and sorted(r.finishes) == sorted(expect["finishes"])
     if "views" in expect:
         checks["views"] = bool(r) and r.views == expect["views"]
+    if expect.get("no_look"):  # nothing was asked about the look: the full default gallery must be rendered
+        checks["no_look"] = r is None
     if expect.get("safe"):
         checks["safe"] = all(b.id in BLOCKS for b in arch.blocks)
     for bad in expect.get("no_text", []):

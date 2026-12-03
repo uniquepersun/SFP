@@ -1,6 +1,10 @@
 """Writes architecture.svg (the system diagram used in the report). Run: python3 docs/make_diagram.py"""
+import json
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent / "engine" / "eval"
+N_CASES = len(json.loads((ROOT / "testset.json").read_text()))
+N_SWEEP = json.loads((ROOT / "results" / "sweep.json").read_text())["summary"]["designs"]
 W, H = 1040, 540
 o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Helvetica, Arial, sans-serif">',
      '<defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#475569"/></marker>'
@@ -53,7 +57,7 @@ arrow(775, 222, 775, 246); arrow(775, 246, 107, 246); arrow(107, 246, 107, 270)
 arrow(195, 308, 225, 308); arrow(420, 308, 450, 308); arrow(645, 308, 675, 308); arrow(850, 308, 880, 308)
 box(20, 395, 280, 66, "Checkpoints (human in the loop)", "confirm architecture, confirm PCB|or --auto for fully autonomous runs", *GREY, dash=True)
 box(330, 395, 330, 66, "Supplier layer (cached)", "JLC / LCSC (live) + Mouser / DigiKey (keys)|SQLite TTL cache, stale-on-error, health check", *B)
-box(690, 395, 330, 66, "Evaluation harness", "41 labelled cases + 26-design backend sweep|decision, guardrail and backend metrics", *A)
+box(690, 395, 330, 66, "Evaluation harness", f"{N_CASES} labelled cases + {N_SWEEP}-design backend sweep|decision, guardrail and backend metrics", *A)
 o.append('<text x="20" y="495" font-size="11" fill="#475569">Solid boxes: pipeline stages. Dashed red: guardrails. Dashed grey: optional or degraded paths. Every stage writes its artefact to disk and fails with a specific message.</text>')
 o.append('<text x="20" y="513" font-size="11" fill="#475569">The LLM never sees or writes coordinates, pin numbers or file text: it only chooses catalog blocks and parameters. Deterministic tools do everything else.</text>')
 o.append('</svg>')

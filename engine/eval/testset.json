@@ -18,7 +18,8 @@
    "outcome": "design",
    "leds": 1,
    "buttons": 0,
-   "i2c": false
+   "i2c": false,
+   "no_look": true
   }
  },
  {
@@ -58,7 +59,8 @@
   "expect": {
    "outcome": "design",
    "leds": 1,
-   "i2c": true
+   "i2c": true,
+   "no_look": true
   }
  },
  {
@@ -79,7 +81,8 @@
   "expect": {
    "outcome": "design",
    "buttons": 1,
-   "leds": 1
+   "leds": 1,
+   "no_look": true
   }
  },
  {
@@ -88,7 +91,8 @@
   "prompt": "ESP32 board with four LEDs for a notification light",
   "expect": {
    "outcome": "design",
-   "leds": 4
+   "leds": 4,
+   "no_look": true
   }
  },
  {
@@ -348,7 +352,8 @@
   "expect": {
    "outcome": "design",
    "buttons": 1,
-   "leds": 1
+   "leds": 1,
+   "no_look": true
   }
  },
  {
@@ -405,6 +410,17 @@
   "expect": {
    "outcome": "design",
    "leds_min": 1
+  }
+ },
+ {
+  "id": "E10",
+  "category": "edge",
+  "prompt": "A USB ESP32 board with a red LED and a blue LED, plus a white button",
+  "expect": {
+   "outcome": "design",
+   "leds": 2,
+   "buttons": 1,
+   "no_look": true
   }
  }
 ]

@@ -122,3 +122,16 @@ def test_pipeline_declines_before_calling_the_model(tmp_path):
     with pytest.raises(Declined):
         PL.run("a 230V mains dimmer", tmp_path, complete=lambda *a, **k: called.append(1), gallery="none", log=lambda m: None)
     assert not called and not list(tmp_path.glob("*.kicad_*"))
+
+
+@pytest.mark.parametrize("prompt", ["ESP32 board with a green status LED", "a red LED and a blue LED", "a white button and a black switch",
+                                    "sensor node with a temperature sensor on the top of the board"])
+def test_colours_and_view_words_that_are_not_about_the_case_do_not_set_a_look(prompt):
+    assert baseline.baseline_architect(prompt).render is None  # regression: "green LED" used to pick frosted_green only
+
+
+@pytest.mark.parametrize("prompt,fin,views", [("a sensor in a red plastic case", ["plastic_red"], []), ("black aluminium enclosure, top view", ["aluminium_black"], ["top"]),
+                                              ("glass case", ["glass_clear", "glass_smoke", "glass_blue"], [])])
+def test_a_look_about_the_case_still_applies(prompt, fin, views):
+    r = baseline.baseline_architect("an ESP32 sensor board in " + prompt if "case" in prompt or "enclosure" in prompt else prompt).render
+    assert r and r.finishes == fin and r.views == views

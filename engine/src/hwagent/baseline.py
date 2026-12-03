@@ -48,9 +48,10 @@ def baseline_architect(prompt: str) -> Architecture:
     notes.append("built by the rule-based fallback, not a language model")
 
     prefs = None
+    case_words = re.search(r"\b(case|enclosure|housing|box|shell|body|finish)\b", t)  # a colour only means the case if one of these is present
     fams = [f for f in FAMILIES if f in t or (f == "aluminium" and "aluminum" in t)]
-    cols = [c for c in COLOURS if re.search(rf"\b{c}\b", t)]
-    views = [v for k, v in VIEWS.items() if v and re.search(rf"\b{k}\b", t)]
+    cols = [c for c in COLOURS if re.search(rf"\b{c}\b", t)] if (case_words or fams) else []  # "a green LED" is not a green case
+    views = [v for k, v in VIEWS.items() if v and re.search(rf"\b{k}\b", t)] if re.search(r"\b(view|views|angle|shot)\b", t) else []
     if fams or cols or views:
         gal = render.default_gallery()
         pick = [k for k in gal if (not fams or k.split("_")[0] in fams) and (not cols or k.split("_")[1] in cols)]
