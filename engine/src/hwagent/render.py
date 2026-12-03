@@ -75,6 +75,15 @@ def default_gallery() -> dict[str, dict]:
     for name, hx in (("black", "#1b1b1d"), ("white", "#f2f2ee"), ("red", "#c0392b"), ("blue", "#2563eb")):
         g[f"plastic_{name}"] = _family("satin", _lin(hx), "satin", _lin(hx))
     return g
+def widen_to_families(names: list[str], brief: str) -> list[str]:
+    """A material without a colour in the brief gets every colour of its family; a named colour keeps just that finish."""
+    gal, text, out = default_gallery(), brief.lower(), []
+    for n in names:
+        fam, _, colour = n.partition("_")
+        out += [n] if n not in gal or colour in text else [g for g in gal if g.startswith(fam + "_")]
+    return list(dict.fromkeys(out))
+
+
 def expand_finishes(names: list[str]) -> list[str]:
     """A family name ('frosted') stands for all its colours; exact names pass through (unknown ones stay for validation)."""
     gal, out = default_gallery(), []

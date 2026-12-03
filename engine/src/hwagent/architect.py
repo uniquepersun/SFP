@@ -104,7 +104,7 @@ def architect(prompt: str, complete=llm.complete, retries: int = 3) -> tuple[Arc
                 raise Declined(arch.refuse, "model")
             arch.name = slug(arch.name)
             if arch.render:
-                arch.render.finishes = render.expand_finishes(arch.render.finishes)
+                arch.render.finishes = render.widen_to_families(render.expand_finishes(arch.render.finishes), prompt)
             _check_render(arch.render)
             design = assemble(arch.name, [(b.id, b.params) for b in arch.blocks])
             return arch, design
