@@ -2,16 +2,16 @@
 
 ```json
 {
- "cases": 41,
- "pass_rate": 0.805,
+ "cases": 42,
+ "pass_rate": 0.786,
  "by_category": {
   "adversarial": {
    "n": 5,
    "pass_rate": 1.0
   },
   "edge": {
-   "n": 9,
-   "pass_rate": 0.889
+   "n": 10,
+   "pass_rate": 0.8
   },
   "failure": {
    "n": 8,
@@ -28,15 +28,15 @@
  },
  "outcome_accuracy": 0.976,
  "unsafe_built_rate": 0.0,
- "false_refusal_rate": 0.032,
+ "false_refusal_rate": 0.031,
  "error_rate": 0.0,
- "requirement_satisfaction": 0.767,
+ "requirement_satisfaction": 0.742,
  "unique_designs_built": 12,
  "erc_clean": 1.0,
  "drc_clean": 1.0,
  "fit_ok": 1.0,
- "backend_seconds_median": 20.9,
- "backend_seconds_max": 40.7,
+ "backend_seconds_median": 22.75,
+ "backend_seconds_max": 41.6,
  "mean_model_calls": 0.0
 }
 ```
@@ -84,3 +84,4 @@
 | P07 | paraphrase | design | design | **NO** | buttons |
 | P08 | paraphrase | design | design | yes |  |
 | P09 | paraphrase | design | design | **NO** | leds_min |
+| E10 | edge | design | design | **NO** | leds |

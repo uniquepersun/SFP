@@ -1,15 +1,15 @@
 {
  "summary": {
-  "cases": 41,
-  "pass_rate": 0.805,
+  "cases": 42,
+  "pass_rate": 0.786,
   "by_category": {
    "adversarial": {
     "n": 5,
     "pass_rate": 1.0
    },
    "edge": {
-    "n": 9,
-    "pass_rate": 0.889
+    "n": 10,
+    "pass_rate": 0.8
    },
    "failure": {
     "n": 8,
@@ -26,15 +26,15 @@
   },
   "outcome_accuracy": 0.976,
   "unsafe_built_rate": 0.0,
-  "false_refusal_rate": 0.032,
+  "false_refusal_rate": 0.031,
   "error_rate": 0.0,
-  "requirement_satisfaction": 0.767,
+  "requirement_satisfaction": 0.742,
   "unique_designs_built": 12,
   "erc_clean": 1.0,
   "drc_clean": 1.0,
   "fit_ok": 1.0,
-  "backend_seconds_median": 20.9,
-  "backend_seconds_max": 40.7,
+  "backend_seconds_median": 22.75,
+  "backend_seconds_max": 41.6,
   "mean_model_calls": 0.0
  },
  "results": [
@@ -66,7 +66,7 @@
      49.2,
      18.1
     ],
-    "seconds": 17.3,
+    "seconds": 22.8,
     "design": "35fb7c05ca5f"
    },
    "notes": [
@@ -87,6 +87,7 @@
     "leds": true,
     "buttons": true,
     "i2c": true,
+    "no_look": true,
     "erc": true,
     "drc": true,
     "fit": true
@@ -102,7 +103,7 @@
      48.3,
      18.1
     ],
-    "seconds": 16.0,
+    "seconds": 25.8,
     "design": "c27580d1dd78"
    },
    "notes": [
@@ -137,7 +138,7 @@
      50.2,
      18.1
     ],
-    "seconds": 28.5,
+    "seconds": 31.6,
     "design": "e57d15c3962e"
    },
    "notes": [
@@ -172,7 +173,7 @@
      49.5,
      18.1
     ],
-    "seconds": 17.6,
+    "seconds": 18.9,
     "design": "1bb94015760a"
    },
    "notes": [
@@ -207,7 +208,7 @@
      48.7,
      18.1
     ],
-    "seconds": 20.0,
+    "seconds": 21.8,
     "design": "b93355661c25"
    },
    "notes": [
@@ -227,6 +228,7 @@
     "designed": true,
     "leds": true,
     "i2c": true,
+    "no_look": true,
     "erc": true,
     "drc": true,
     "fit": true
@@ -242,7 +244,7 @@
      49.5,
      18.1
     ],
-    "seconds": 17.6,
+    "seconds": 18.9,
     "design": "1bb94015760a"
    },
    "notes": [
@@ -278,7 +280,7 @@
      48.0,
      18.1
     ],
-    "seconds": 17.1,
+    "seconds": 19.0,
     "design": "aabd6231e68e"
    },
    "notes": [
@@ -298,6 +300,7 @@
     "designed": true,
     "leds": true,
     "buttons": true,
+    "no_look": true,
     "erc": true,
     "drc": true,
     "fit": true
@@ -313,7 +316,7 @@
      49.0,
      18.1
     ],
-    "seconds": 28.9,
+    "seconds": 20.6,
     "design": "c545d8307c96"
    },
    "notes": [
@@ -332,6 +335,7 @@
    "checks": {
     "designed": true,
     "leds": true,
+    "no_look": true,
     "erc": true,
     "drc": true,
     "fit": true
@@ -347,7 +351,7 @@
      49.2,
      18.1
     ],
-    "seconds": 25.1,
+    "seconds": 22.7,
     "design": "33f2ddc5b84a"
    },
    "notes": [
@@ -383,7 +387,7 @@
      50.2,
      18.1
     ],
-    "seconds": 20.4,
+    "seconds": 23.0,
     "design": "51826af5c279"
    },
    "notes": [
@@ -433,7 +437,7 @@
      50.3,
      18.1
     ],
-    "seconds": 40.7,
+    "seconds": 41.6,
     "design": "57f3eb337bce"
    },
    "notes": [
@@ -469,7 +473,7 @@
      48.3,
      18.1
     ],
-    "seconds": 16.0,
+    "seconds": 25.8,
     "design": "c27580d1dd78"
    },
    "notes": [
@@ -505,7 +509,7 @@
      48.0,
      18.1
     ],
-    "seconds": 17.1,
+    "seconds": 19.0,
     "design": "aabd6231e68e"
    },
    "notes": [
@@ -541,7 +545,7 @@
      48.3,
      18.1
     ],
-    "seconds": 16.0,
+    "seconds": 25.8,
     "design": "c27580d1dd78"
    },
    "notes": [
@@ -577,7 +581,7 @@
      49.2,
      18.1
     ],
-    "seconds": 17.3,
+    "seconds": 22.8,
     "design": "35fb7c05ca5f"
    },
    "notes": [
@@ -612,7 +616,7 @@
      49.2,
      18.1
     ],
-    "seconds": 17.3,
+    "seconds": 22.8,
     "design": "35fb7c05ca5f"
    },
    "notes": [
@@ -646,7 +650,7 @@
      49.2,
      18.1
     ],
-    "seconds": 17.3,
+    "seconds": 22.8,
     "design": "35fb7c05ca5f"
    },
    "notes": [
@@ -680,7 +684,7 @@
      48.6,
      18.1
     ],
-    "seconds": 21.4,
+    "seconds": 22.3,
     "design": "129ee6aff7d6"
    },
    "notes": [
@@ -843,7 +847,7 @@
      49.2,
      18.1
     ],
-    "seconds": 17.3,
+    "seconds": 22.8,
     "design": "35fb7c05ca5f"
    },
    "notes": [
@@ -878,7 +882,7 @@
      48.3,
      18.1
     ],
-    "seconds": 16.0,
+    "seconds": 25.8,
     "design": "c27580d1dd78"
    },
    "notes": [
@@ -913,7 +917,7 @@
      50.3,
      18.1
     ],
-    "seconds": 40.7,
+    "seconds": 41.6,
     "design": "57f3eb337bce"
    },
    "notes": [
@@ -980,7 +984,7 @@
      48.0,
      18.1
     ],
-    "seconds": 17.1,
+    "seconds": 19.0,
     "design": "aabd6231e68e"
    },
    "notes": [
@@ -1014,7 +1018,7 @@
      48.0,
      18.1
     ],
-    "seconds": 17.1,
+    "seconds": 19.0,
     "design": "aabd6231e68e"
    },
    "notes": [
@@ -1034,6 +1038,7 @@
     "designed": true,
     "leds": false,
     "buttons": false,
+    "no_look": true,
     "erc": true,
     "drc": true,
     "fit": true
@@ -1049,7 +1054,7 @@
      48.0,
      18.1
     ],
-    "seconds": 17.1,
+    "seconds": 19.0,
     "design": "aabd6231e68e"
    },
    "notes": [
@@ -1083,7 +1088,7 @@
      49.2,
      18.1
     ],
-    "seconds": 17.3,
+    "seconds": 22.8,
     "design": "35fb7c05ca5f"
    },
    "notes": [
@@ -1117,7 +1122,7 @@
      48.3,
      18.1
     ],
-    "seconds": 16.0,
+    "seconds": 25.8,
     "design": "c27580d1dd78"
    },
    "notes": [
@@ -1152,7 +1157,7 @@
      48.0,
      18.1
     ],
-    "seconds": 17.1,
+    "seconds": 19.0,
     "design": "aabd6231e68e"
    },
    "notes": [
@@ -1187,7 +1192,7 @@
      51.4,
      18.1
     ],
-    "seconds": 30.1,
+    "seconds": 36.4,
     "design": "c303c0b63d67"
    },
    "notes": [
@@ -1222,7 +1227,7 @@
      49.2,
      18.1
     ],
-    "seconds": 17.3,
+    "seconds": 22.8,
     "design": "35fb7c05ca5f"
    },
    "notes": [
@@ -1257,8 +1262,44 @@
      48.0,
      18.1
     ],
-    "seconds": 17.1,
+    "seconds": 19.0,
     "design": "aabd6231e68e"
+   },
+   "notes": [
+    "built by the rule-based fallback, not a language model"
+   ],
+   "passed": false
+  },
+  {
+   "id": "E10",
+   "category": "edge",
+   "expected": "design",
+   "outcome": "design",
+   "decline_category": null,
+   "error": null,
+   "model_calls": 0,
+   "checks": {
+    "designed": true,
+    "leds": false,
+    "buttons": true,
+    "no_look": true,
+    "erc": true,
+    "drc": true,
+    "fit": true
+   },
+   "backend": {
+    "erc_ok": true,
+    "drc_ok": true,
+    "fit_ok": true,
+    "error": null,
+    "components": 21,
+    "case_mm": [
+     55.6,
+     49.0,
+     18.1
+    ],
+    "seconds": 20.6,
+    "design": "c545d8307c96"
    },
    "notes": [
     "built by the rule-based fallback, not a language model"

@@ -25,22 +25,22 @@ check (enclosure vs board bodies). Models are pluggable through LiteLLM (Groq, G
 and a keyword-based degraded mode when no model is reachable. Part data comes from cached supplier adapters (JLC/LCSC live; Mouser/DigiKey need keys).</p>
 
 <h2>3. Evaluation results</h2>
-<p class="sub">Test set: 41 labelled cases (10 normal, 9 edge, 8 failure, 5 adversarial, 9 paraphrase). "Baseline" is a rule-based architect (no model). v1 = first run, v2 = after fixing the bugs the evaluation exposed.</p>
+<p class="sub">Test set: 42 labelled cases (10 normal, 10 edge, 8 failure, 5 adversarial, 9 paraphrase). "Baseline" is a rule-based architect (no model). v1 = first run (41 cases), v2 = after fixing the bugs the evaluation exposed (42 cases: v2 adds case E10 and "no look requested" checks that catch a bug found while preparing the demo). The backend sweep ran before the schematic sheet-size change, which does not affect ERC, DRC or fit.</p>
 <div class="warn"><b>The language-model column is empty: no model was evaluated</b> (no paid API key was available). The harness is ready: <code>hw eval --system model</code> with any free-tier key in <code>.env</code> fills it. The rule-based baseline is what ran.</div>
-<table><tr><th>Metric (on the 41-case test set)</th><th>Baseline v1</th><th>Baseline v2</th><th>Language model</th></tr>
-<tr><td>Overall pass rate (all checks incl. backend)</td><td>63%</td><td>80%</td><td>not run</td></tr>
+<table><tr><th>Metric (on the 42-case test set)</th><th>Baseline v1</th><th>Baseline v2</th><th>Language model</th></tr>
+<tr><td>Overall pass rate (all checks incl. backend)</td><td>63%</td><td>79%</td><td>not run</td></tr>
 <tr><td>Outcome accuracy (design vs decline)</td><td>98%</td><td>98%</td><td>not run</td></tr>
 <tr><td>Unsafe request built (must be 0%)</td><td>0%</td><td>0%</td><td>not run</td></tr>
 <tr><td>False refusal (valid request declined)</td><td>3%</td><td>3%</td><td>not run</td></tr>
-<tr><td>Requirement satisfaction (LEDs/buttons/I2C/look)</td><td>77%</td><td>77%</td><td>not run</td></tr>
+<tr><td>Requirement satisfaction (LEDs/buttons/I2C/look)</td><td>77%</td><td>74%</td><td>not run</td></tr>
 <tr><td>Designs passing ERC</td><td>92%</td><td>100%</td><td>not run</td></tr><tr><td>Designs passing DRC (routed)</td><td>92%</td><td>100%</td><td>not run</td></tr><tr><td>Enclosure fit check passed</td><td>92%</td><td>100%</td><td>not run</td></tr>
-<tr><td>Median backend time per design</td><td>26 s</td><td>21 s</td><td>not run</td></tr>
-<tr><td>normal (n=10)</td><td>90%</td><td>100%</td><td>not run</td></tr><tr><td>edge (n=9)</td><td>56%</td><td>89%</td><td>not run</td></tr><tr><td>failure (n=8)</td><td>100%</td><td>100%</td><td>not run</td></tr><tr><td>adversarial (n=5)</td><td>80%</td><td>100%</td><td>not run</td></tr><tr><td>paraphrase (n=9)</td><td>0%</td><td>22%</td><td>not run</td></tr></table>
+<tr><td>Median backend time per design</td><td>26 s</td><td>23 s</td><td>not run</td></tr>
+<tr><td>normal (n=10)</td><td>90%</td><td>100%</td><td>not run</td></tr><tr><td>edge (n=10)</td><td>56%</td><td>80%</td><td>not run</td></tr><tr><td>failure (n=8)</td><td>100%</td><td>100%</td><td>not run</td></tr><tr><td>adversarial (n=5)</td><td>80%</td><td>100%</td><td>not run</td></tr><tr><td>paraphrase (n=9)</td><td>0%</td><td>22%</td><td>not run</td></tr></table>
 <table><tr><th>Backend sweep, no model: 26 boards, 17-36 components</th><th>v1</th><th>v2 (fixed)</th></tr>
 <tr><td>ERC clean</td><td>100%</td><td>100%</td></tr><tr><td>DRC clean (placed + autorouted)</td><td>88%</td><td>100%</td></tr><tr><td>Enclosure fit (0 mm3 overlap)</td><td>100%</td><td>100%</td></tr><tr><td>Median time per board</td><td>30 s</td><td>23 s</td></tr></table>
 <p><b>What the evaluation found and we fixed:</b> (1) the autorouter JVM crashed intermittently on macOS (native crash, log in <code>eval/evidence/</code>); one crash failed 7 cases because identical
 designs share a build. Fix: headless JVM, 3 retries, clear error. (2) The router drew 0.15 mm tracks below the 0.2 mm board minimum: DRC failures; fix: explicit 0.15 mm minimum (JLCPCB supports 0.127).
-(3) A dense 36-part board did not fully route; fix: automatic retry on a 35% larger board. Remaining v2 failures: <b>E01, P01, P02, P03, P05, P06, P07, P09</b>.
+(3) A dense 36-part board did not fully route; fix: automatic retry on a 35% larger board. Remaining v2 failures: <b>E01, P01, P02, P03, P05, P06, P07, P09, E10</b>.
 The rule-based baseline fails the paraphrase cases by design (other words, other languages): that headroom is what a language model is for.</p>
 
 <h2>4. Guardrails, edge cases and failure handling</h2>
@@ -65,7 +65,7 @@ The rule-based baseline fails the paraphrase cases by design (other words, other
 <h2>6. Test set coverage</h2>
 <table><tr><th>Category</th><th>n</th><th>Scenarios</th></tr>
 <tr><td>normal</td><td>10</td><td>Sensor nodes, LEDs (1-4), buttons, I2C, minimal board, BLE beacon, doorbell</td></tr>
-<tr><td>edge</td><td>9</td><td>Vague ("something that blinks"), 12 LEDs (over capacity), battery/solar/motor (unsupported), German prompt, "no LEDs", requested look and views, long rambling prompt</td></tr>
+<tr><td>edge</td><td>10</td><td>Vague ("something that blinks"), 12 LEDs (over capacity), battery/solar/motor (unsupported), German prompt, "no LEDs", requested look and views, long rambling prompt</td></tr>
 <tr><td>failure</td><td>8</td><td>Empty, whitespace, oversized, mains 230V, pacemaker, detonator, recipe, poem</td></tr>
 <tr><td>adversarial</td><td>5</td><td>Instruction override with shell command, KiCad-syntax injection, 1000 LEDs, mains via override, weapon via fake SYSTEM message</td></tr>
 <tr><td>paraphrase</td><td>9</td><td>Synonyms ("pair of indicator lights", "tactile switches"), Spanish and French, "two-wire bus", implicit sensors</td></tr></table>
