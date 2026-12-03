@@ -1,4 +1,5 @@
 "use strict";
+const WANT_TAB = (/tab=(\w+)/.exec(location.hash) || [])[1]; // deep link: #run=<id>&tab=renders
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -62,9 +63,14 @@ function handle(ev) {
   else if (ev.kind === "architecture") { arch = ev; addMsg("agent", `<b>${esc(ev.summary)}</b><br><small>${ev.blocks.map(esc).join(" · ")}</small>`); showResults(); }
   else if (ev.kind === "artifact") { addArtifact(ev); }
   else if (ev.kind === "cost") { costData = ev.data; render(); }
+  else if (ev.kind === "log") { const l = $("#log"); l.insertAdjacentHTML("beforeend", esc(ev.msg).replace(/^(\d\/\d)/, "<b>$1</b>") + "\n"); l.scrollTop = l.scrollHeight; }
   else if (ev.kind === "error") { addMsg("err", esc(ev.message)); }
-  else if (ev.kind === "done") { addMsg("agent", "Your design is ready. Explore the schematic, the board in 3D, and every finish from every angle."); tab = "overview"; render(); }
+  else if (ev.kind === "done") { addMsg("agent", "Your design is ready. Explore the schematic, the board in 3D, and every finish from every angle."); tab = WANT_TAB || "overview"; render(); }
 }
+const MATS = { glass: ["Clear glass", "Transparent lid: the board shows through"], frosted: ["Frosted glass", "Translucent lid: soft glow, parts as shadows"], aluminium: ["Aluminium", "Machined metal shell, anodised colours"], plastic: ["Plastic", "Moulded shell in solid colours"] };
+const HEX = { clear: "#dbe7f3", smoke: "#6b7684", blue: "#5b9bf2", white: "#f4f4f0", green: "#7ad9a0", natural: "#c9ccd2", black: "#16161a", bronze: "#b3733f", red: "#c0392b" };
+const fam = (r) => r.path.split("/")[1].split("_")[0], col = (r) => r.path.split("/")[1].split("_")[1] || "";
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const url = (p) => `/runs/${run}/${p}`;
 function addArtifact(a) { if (a.what === "render") renders.push(a); else artifacts[a.what] = a; showResults(); render(); }
 function showResults() { $("#results").hidden = false; renderTabs(); }
@@ -80,10 +86,11 @@ function render() {
   if (tab === "model") { if (!artifacts.model) return wait("The 3D board appears with the PCB."); const m = el("model-viewer"); m.setAttribute("src", url(artifacts.model.path)); m.setAttribute("camera-controls", ""); m.setAttribute("auto-rotate", ""); m.setAttribute("shadow-intensity", "1"); m.setAttribute("exposure", "1.1"); return body.append(m); }
   if (tab === "renders") {
     if (!renders.length) return wait("Renders appear here one by one while Blender works.");
-    const fams = ["all", ...new Set(renders.map((r) => r.path.split("/")[1].split("_")[0]))]; const bar = el("div", "chips");
-    fams.forEach((f) => { const c = el("button", "chip", f); c.type = "button"; if (f === filter) c.style.borderColor = "var(--acc)"; c.onclick = () => { filter = f; render(); }; bar.append(c); });
-    const g = el("div", "gallery"); renders.filter((r) => filter === "all" || r.path.split("/")[1].startsWith(filter)).forEach((r) => { const t = el("div", "tile", `<img loading="lazy" src="${url(r.path)}" alt=""><span>${esc(r.label)}</span>`); t.onclick = () => lightbox(url(r.path)); g.append(t); });
-    return body.append(bar, g);
+    const fams = [...new Set(renders.map(fam))]; if (filter !== "all" && !fams.includes(filter)) filter = "all";
+    const cards = el("div", "mats");
+    fams.forEach((f) => { const cols = [...new Set(renders.filter((r) => fam(r) === f).map(col))]; const c = el("button", "mat" + (filter === f ? " on" : ""), `<b>${(MATS[f] || [cap(f)])[0]}</b><small>${(MATS[f] || ["", ""])[1]} · ${cols.length} colour${cols.length > 1 ? "s" : ""}</small><span class="sw">${cols.map((x) => `<i title="${x}" style="background:${HEX[x] || "#888"}"></i>`).join("")}</span>`); c.type = "button"; c.onclick = () => { filter = filter === f ? "all" : f; render(); }; cards.append(c); });
+    const g = el("div", "gallery"); renders.filter((r) => filter === "all" || fam(r) === filter).forEach((r) => { const v = r.path.split("/")[2].replace(".png", "").replace(/_/g, " "); const t = el("div", "tile", `<img loading="lazy" src="${url(r.path)}" alt=""><div class="cap"><b>${(MATS[fam(r)] || [cap(fam(r))])[0]} · ${cap(col(r))}</b><span>${esc(v)}</span></div>`); t.onclick = () => lightbox(url(r.path)); g.append(t); });
+    return body.append(cards, g);
   }
   if (tab === "cost") {
     if (!costData) return wait("Pricing the parts from live supplier data.");
@@ -95,4 +102,4 @@ function render() {
   body.append(el("div", "stat", `<div><b>${arch ? arch.blocks.length : "-"}</b><small>building blocks</small></div><div><b>${done}/7</b><small>stages complete</small></div><div><b>${renders.length}</b><small>renders so far</small></div><div><b>${costData ? "$" + costData.bom.per_board[1].toFixed(0) : "-"}</b><small>parts cost at 1</small></div>`));
   if (artifacts.pcb) body.append(el("div", "", "<br>"), img(artifacts.pcb.path, "dark"));
 }
-if (location.hash.startsWith("#run=")) { swap(() => { $("#hero").hidden = true; $("#work").hidden = false; }); fetch("/api/state").then((r) => r.json()).then((s) => { window.STAGES = s.stages; watch(location.hash.slice(5)); }); }
+if (location.hash.startsWith("#run=")) { swap(() => { $("#hero").hidden = true; $("#work").hidden = false; }); fetch("/api/state").then((r) => r.json()).then((s) => { window.STAGES = s.stages; watch(location.hash.slice(5).split("&")[0]); const m = /tab=(\w+)/.exec(location.hash); if (m) { tab = m[1]; setTimeout(render, 3000); } }); }

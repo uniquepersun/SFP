@@ -2,6 +2,7 @@
 Checkpoints (human-in-the-loop) are a callback; `auto` skips them. Every stage fails loudly with what to look at."""
 import json
 from dataclasses import dataclass, field
+import shutil
 from pathlib import Path
 from typing import Callable
 
@@ -132,6 +133,7 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     n_views = (len(rp.views) or 10) if rp else (10 if gallery == "full" else 4)
     total = 0 if gallery == "none" else n_var * n_views
     emit("progress", id="renders", done=0, total=total)
+    shutil.rmtree(out / "renders", ignore_errors=True)  # a reused output folder must not show an older design's renders
     _watch = _watch_renders(out / "renders", emit, total)
     log(f"5/6 renders ({gallery})")
     if gallery != "none":

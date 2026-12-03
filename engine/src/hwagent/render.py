@@ -75,6 +75,15 @@ def default_gallery() -> dict[str, dict]:
     for name, hx in (("black", "#1b1b1d"), ("white", "#f2f2ee"), ("red", "#c0392b"), ("blue", "#2563eb")):
         g[f"plastic_{name}"] = _family("satin", _lin(hx), "satin", _lin(hx))
     return g
+def expand_finishes(names: list[str]) -> list[str]:
+    """A family name ('frosted') stands for all its colours; exact names pass through (unknown ones stay for validation)."""
+    gal, out = default_gallery(), []
+    for n in names:
+        fam = {"aluminum": "aluminium"}.get(n.lower(), n.lower())
+        out += [g for g in gal if g.startswith(fam + "_")] if fam not in gal and any(g.startswith(fam + "_") for g in gal) else [n]
+    return list(dict.fromkeys(out))
+
+
 QUALITY = {"preview": (16, (640, 480)), "draft": (24, (800, 600)), "final": (96, (1600, 1200))}
 
 

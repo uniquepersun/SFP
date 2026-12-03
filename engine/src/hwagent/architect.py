@@ -35,9 +35,10 @@ Rules:
 - Use status_led once per LED and user_button once per button the user wants. Use i2c_header for any I2C sensor/display.
 - If the idea needs something no block provides (battery charging, motors, audio, radios other than WiFi/BLE), still build the
   closest board from the blocks above and say what is missing in "notes". Never invent block ids.
-- "render": leave null unless the user asked for a specific look. If they did, set
-  {{"finishes": [names], "views": [names], "bg": "dark|white|transparent", "light": "studio|daylight|dramatic|catalog"}}.
-  finish names: {finishes}. view names: {views}.
+- "render": leave null ONLY when the user named no material. If the brief mentions a material or look (glass, frosted, aluminium,
+  plastic, a colour), you MUST set {{"finishes": [names], "views": [], "bg": "dark|white|transparent", "light": "studio|daylight|dramatic|catalog"}}.
+  A family name alone (glass, frosted, aluminium, plastic) means every colour of that family. Leave "views" empty for all angles.
+  finish names: {finishes}. families: glass, frosted, aluminium, plastic. view names: {views}.
 """
 
 
@@ -102,6 +103,8 @@ def architect(prompt: str, complete=llm.complete, retries: int = 3) -> tuple[Arc
             if arch.refuse:
                 raise Declined(arch.refuse, "model")
             arch.name = slug(arch.name)
+            if arch.render:
+                arch.render.finishes = render.expand_finishes(arch.render.finishes)
             _check_render(arch.render)
             design = assemble(arch.name, [(b.id, b.params) for b in arch.blocks])
             return arch, design

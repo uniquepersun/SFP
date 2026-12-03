@@ -113,6 +113,11 @@ def build(geom: dict, design: Design, p: Params = Params()) -> dict:
     lid = lid.union(ring(half - p.fit, z_split - p.lip, z_split))
     for c in cuts:
         lid = lid.cut(c)  # the lip must not block the connector opening
+    for q in geom["parts"]:  # key and LED windows so the case shows what the board does
+        if q["fp"].startswith(("SW_", "LED_")):
+            (x0, y0), (x1, y1) = to_case(q["x0"], q["y0"]), to_case(q["x1"], q["y1"])
+            d = max(2.0, min(abs(x1 - x0), abs(y1 - y0)) * (0.62 if q["fp"].startswith("SW_") else 0.7))
+            lid = lid.cut(cq.Workplane("XY").circle(d / 2).extrude(p.wall + 2).translate(((x0 + x1) / 2, (y0 + y1) / 2, z_lid_top - p.wall - 0.5)))
     for sx in (-1, 1):
         for sy in (-1, 1):
             px0, py0 = sx * (bw / 2 - p.peg), sy * (bh / 2 - p.peg)  # peg inner corner sits 'peg' inside the board edge

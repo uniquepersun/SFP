@@ -38,3 +38,11 @@ def test_unknown_options_rejected(tmp_path):
                     ({"quality": "ultra"}, "unknown quality")):
         with pytest.raises(ValueError, match=msg):
             R.render(tmp_path / "x", tmp_path / "b", tmp_path / "l", GEOM, 5, (1, 1, 1), tmp_path, **kw)
+
+
+def test_family_name_expands_to_every_colour():
+    from hwagent import render
+    got = render.expand_finishes(["frosted", "glass_clear", "aluminum"])
+    assert got[:3] == ["frosted_white", "frosted_smoke", "frosted_green"]
+    assert "glass_clear" in got and "aluminium_black" in got and len(got) == len(set(got))
+    assert render.expand_finishes(["nonsense"]) == ["nonsense"]  # unknown names still reach validation
