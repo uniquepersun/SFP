@@ -18,3 +18,11 @@ def test_fallback(monkeypatch):
 
     monkeypatch.setattr(llm.litellm, "completion", fake)
     assert llm.complete("intent", []) == "b/y"
+
+
+def test_rate_limit_retries_and_delay_are_applied(monkeypatch):
+    seen = {}
+    monkeypatch.setenv("HW_CALL_DELAY", "0.01")
+    monkeypatch.setenv("HW_MODEL_INTENT", "groq/x")
+    monkeypatch.setattr(llm.litellm, "completion", lambda **kw: seen.update(kw) or "ok")
+    assert llm.complete("intent", []) == "ok" and seen["num_retries"] == 2
