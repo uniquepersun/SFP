@@ -8,7 +8,7 @@ from . import __version__
 app = typer.Typer(no_args_is_help=False, pretty_exceptions_enable=False)  # errors reach main() below, never a stack dump
 
 
-@app.callback()
+@app.callback(invoke_without_command=True)
 def main(ctx: typer.Context) -> None:
     """SFP: prompt in, checked schematic, PCB, enclosure and product renders out. Run with no command to open the web app."""
     from .config import load_env
@@ -269,11 +269,11 @@ def design(
 
 
 @app.command()
-def serve(port: int = typer.Option(8765, help="Local port"), no_browser: bool = typer.Option(False, help="Do not open the browser")) -> None:
+def serve(port_arg: int = typer.Argument(None, metavar="[PORT]", help="Local port (same as --port)"), port: int = typer.Option(8765, help="Local port"), no_browser: bool = typer.Option(False, help="Do not open the browser")) -> None:
     """Open the SFP web app: chat with the agent, watch it build, browse the schematic, PCB, 3D board, renders, cost and report."""
     from . import web
 
-    web.serve(port=port, open_browser=not no_browser)
+    web.serve(port=port_arg or port, open_browser=not no_browser)
 
 
 @app.command()

@@ -3,6 +3,8 @@ from hwagent import llm
 
 
 def test_stage_override_and_chain(monkeypatch):
+    monkeypatch.delenv("HW_MODEL", raising=False)  # a developer .env loaded by an earlier test must not leak in
+    monkeypatch.delenv("HW_MODEL_PCB", raising=False)
     monkeypatch.setenv("HW_MODEL_SCHEMATIC", "openai/gpt-5, ollama/llama3.1")
     assert llm.models_for("schematic") == ["openai/gpt-5", "ollama/llama3.1"]
     assert llm.models_for("pcb") == [llm.DEFAULT_MODEL]

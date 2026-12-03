@@ -159,9 +159,12 @@ class Handler(BaseHTTPRequestHandler):
 def _free_port(start: int) -> int:
     for p in range(start, start + 20):
         with socket.socket() as s:
-            if s.connect_ex(("127.0.0.1", p)) != 0:
+            try:
+                s.bind(("127.0.0.1", p))  # binding is the real test: a stopped server still owns its port
                 return p
-    return start
+            except OSError:
+                continue
+    raise RuntimeError(f"no free port between {start} and {start + 19}; close the other SFP window or pass --port")
 
 
 def serve(port: int = 8765, open_browser: bool = True, open_run: Path | None = None) -> None:

@@ -39,7 +39,7 @@ def test_report_never_contains_the_prompt_or_secrets(monkeypatch):
     e = boom()
     rep = crash.build_report(RuntimeError(f"failed with sk-abcdefghijklmnop1234 and {e}"), ["hw", "design", "MY PRIVATE PROMPT about a secret product"])
     assert "PRIVATE PROMPT" not in rep and "sk-abcdefghijklmnop1234" not in rep
-    assert "command: hw design" in rep and "hwagent" in rep and "macOS" in rep
+    assert "command: sfp design" in rep and "hwagent" in rep and "macOS" in rep
 
 
 def test_mailto_is_well_formed_and_truncated():

@@ -43,7 +43,7 @@ def build_report(exc: BaseException, argv: list[str]) -> str:
     """The report text. The command's arguments are NOT included (a prompt may be private): only the command name."""
     tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
     cmd = argv[1] if len(argv) > 1 else "(none)"
-    text = (f"hwagent error report {datetime.now():%Y-%m-%d %H:%M}\ncommand: hw {cmd}  (arguments omitted for privacy)\n\n"
+    text = (f"hwagent error report {datetime.now():%Y-%m-%d %H:%M}\ncommand: sfp {cmd}  (arguments omitted for privacy)\n\n"
             f"{system_info()}\n\n{type(exc).__name__}: {exc}\n\n{tb}")
     return redact(text)
 
@@ -89,7 +89,7 @@ def open_draft(report_path: Path, report: str, subject: str) -> None:
 
 
 def handle_crash(exc: BaseException, argv: list[str]) -> None:
-    print(f"\nSorry: hw hit an unexpected problem ({type(exc).__name__}: {redact(str(exc))[:300]}).", file=sys.stderr)
+    print(f"\nSorry: SFP hit an unexpected problem ({type(exc).__name__}: {redact(str(exc))[:300]}).", file=sys.stderr)
     print("Nothing was damaged: output files already written are still on disk.", file=sys.stderr)
     report = build_report(exc, argv)
     path = save_report(report)
