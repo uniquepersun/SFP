@@ -83,7 +83,7 @@ def write(design: Design, path: Path) -> Path:
         for num, (px, py) in pins.items():  # shortcut: only spare GPIO-like pins get auto no-connect; power/input stay ERC errors
             if num not in c.pins and types[num] == "bidirectional":
                 body.append(f'\t(no_connect (at {x + px:g} {y - py:g}) (uuid "{_id()}"))')
-    text = (f'(kicad_sch (version 20251028) (generator "hwagent") (generator_version "0.1") (uuid "{root}") (paper "A4")\n'
+    text = (f'(kicad_sch (version 20251028) (generator "hwagent") (generator_version "0.1") (uuid "{root}") (paper "A3")\n'
             f'\t(lib_symbols\n' + "\n".join(syms.values()) + '\n\t)\n' + "\n".join(body) +
             '\n\t(sheet_instances (path "/" (page "1")))\n\t(embedded_fonts no)\n)\n')
     path.parent.mkdir(parents=True, exist_ok=True)
