@@ -1,18 +1,22 @@
+import json
 import sys
 
 import typer
 
 from . import __version__
 
-app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)  # errors reach main() below, never a stack dump
+app = typer.Typer(no_args_is_help=False, pretty_exceptions_enable=False)  # errors reach main() below, never a stack dump
 
 
 @app.callback()
-def main() -> None:
-    """SFP: prompt in, checked schematic, PCB, enclosure and product renders out."""
+def main(ctx: typer.Context) -> None:
+    """SFP: prompt in, checked schematic, PCB, enclosure and product renders out. Run with no command to open the web app."""
     from .config import load_env
 
     load_env()  # API keys from a git-ignored .env, never from the command line
+    if ctx.invoked_subcommand is None:
+        from . import web
+        web.serve()
 
 
 @app.command()
@@ -211,83 +215,65 @@ def gallery(
 
 @app.command()
 def design(
-    prompt: str,
+    prompt: str = typer.Argument(None, help="What to build. Leave empty to be asked."),
     out: str = typer.Option("out/design", help="Output directory"),
-    auto: bool = typer.Option(False, help="Run without confirmation checkpoints"),
+    auto: bool = typer.Option(False, help="Do not ask questions or confirmations: build straight from the prompt"),
     gallery: str = typer.Option("full", help="full (13 finishes x 10 views) | quick | none"),
     route: bool = typer.Option(True, help="Autoroute the PCB"),
     cost: bool = typer.Option(True, help="Add a cost estimate (BOM from cached JLC/LCSC data)"),
+    open_results: bool = typer.Option(True, "--open/--no-open", help="Offer to open the results in the browser at the end"),
 ) -> None:
-    """Prompt -> architecture -> schematic -> PCB -> enclosure -> renders -> report."""
-    from . import config, tools
+    """Describe a product; SFP asks what it needs, then designs it: schematic, PCB, enclosure, renders, cost, report."""
+    from pathlib import Path
+
+    from . import config, converse, pipeline, tools
+    from .cliview import Reporter
+    from .guardrails import Declined
 
     tools.preflight("kicad", *(["java", "freerouting"] if route else []), *(["blender"] if gallery != "none" else []))
     if not any(config.keys_present().values()):
-        print("Tip: no language-model API key found, so the rule-based mode is used. `hw setup --keys` adds a free one in a minute.")
-    from pathlib import Path
-
-    from .guardrails import Declined
-    from .pipeline import PipelineError, run
-
-    try:
-        run(prompt, Path(out), auto=auto, confirm=lambda m: typer.confirm(m, default=True), gallery=gallery, route=route, cost=cost)
-    except Declined as e:
-        print(f"declined ({e.category}): {e.reason}")
-        raise typer.Exit(2)
-    except (PipelineError, RuntimeError) as e:
-        print(f"stopped: {e}")
-        raise typer.Exit(1)
-
-
-@app.command(name="eval")
-def eval_cmd(
-    system: str = typer.Option("model", help="model (the configured language model)"),
-    testset: str = typer.Option("eval/testset.json", help="Labelled test set"),
-    out: str = typer.Option("eval/results", help="Output directory"),
-    route: bool = typer.Option(True, help="Autoroute boards (slower, checks DRC properly)"),
-    sweep: bool = typer.Option(False, help="Run the model-free backend sweep instead of the agent test set"),
-) -> None:
-    """Score the agent on the labelled test set (decisions, guardrails, then the real backend), or sweep the backend."""
-    from . import tools
-
-    tools.preflight("kicad", *(["java", "freerouting"] if route else []))
-    import json
-    from pathlib import Path
-
-    from . import evals
-
+        raise tools.SetupError("SFP needs a language model to understand your idea.", "Add a free API key with `sfp setup --keys` (a minute), then run this again.", "model")
     o = Path(out)
     o.mkdir(parents=True, exist_ok=True)
-    if sweep:
-        rows = evals.run_sweep(o / "sweep_builds", route=route)
-        summary = evals.summarize_sweep(rows)
-        (o / "sweep.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1))
-        print(json.dumps(summary, indent=1))
-        return
-    results = evals.run_agent_eval(evals.load_cases(Path(testset)), system, o / f"{system}_builds", route=route)
-    summary = evals.summarize(results)
-    if system == "model":
-        from . import llm
-        summary["model"] = ", ".join(llm.models_for("architecture"))  # which model produced these numbers
-    evals.write_reports(o, system, results, summary)
-    print(json.dumps(summary, indent=1))
-
-
-def main() -> None:
-    """Console entry point: expected problems get an explanation, unexpected ones a redacted report, never a bare traceback."""
-    from . import crash, tools
-
+    rep = Reporter(o)
+    rep.say("SFP: from idea to a checked board, enclosure and product renders.\n", "bold cyan")
+    text = prompt or rep.c.input("[bold]What would you like to build?[/bold] ").strip()
+    history = [{"role": "user", "content": text}]
     try:
-        app()
-    except tools.SetupError as e:
-        crash.handle_setup_error(e)
-        sys.exit(3)
-    except KeyboardInterrupt:
-        print("\nCancelled.", file=sys.stderr)
-        sys.exit(130)
-    except Exception as e:
-        crash.handle_crash(e, sys.argv)
-        sys.exit(1)
+        while not auto:  # the conversation: ask until SFP has what it needs
+            r = converse.clarify(history)
+            if r["ready"]:
+                if r["message"]:
+                    rep.say(r["message"])
+                break
+            if r["message"]:
+                rep.say(r["message"])
+            history += [{"role": "assistant", "content": json.dumps({"questions": r["questions"]}), "questions_text": " / ".join(q["q"] for q in r["questions"])},
+                        {"role": "user", "content": rep.ask_questions(r["questions"])}]
+        brief = converse.brief_from(history) if not auto else text
+        rep("stage", id="architecture", state="start")
+        arch, design = pipeline.plan(brief, log=rep.log)
+        res = pipeline.build(arch, design, o, auto=True, gallery=gallery, route=route, log=rep.log, cost=cost, emit=rep)
+    except Declined as e:
+        rep.stop()
+        print(f"declined ({e.category}): {e.reason}")
+        raise typer.Exit(2)
+    except (pipeline.PipelineError, RuntimeError) as e:
+        rep.stop()
+        print(f"stopped: {e}")
+        raise typer.Exit(1)
+    rep.summary(res, design)
+    if open_results and sys.stdin.isatty() and typer.confirm("Open the results in your browser?", default=True):
+        from . import web
+        web.serve(open_run=o)
+
+
+@app.command()
+def serve(port: int = typer.Option(8765, help="Local port"), no_browser: bool = typer.Option(False, help="Do not open the browser")) -> None:
+    """Open the SFP web app: chat with the agent, watch it build, browse the schematic, PCB, 3D board, renders, cost and report."""
+    from . import web
+
+    web.serve(port=port, open_browser=not no_browser)
 
 
 @app.command()
@@ -306,3 +292,20 @@ def setup(
         os.environ["HW_NO_POPUP"] = "1"
     ui = UI()
     raise typer.Exit(setup_cmd.run_setup(ui, setup_cmd.Actions(ui, dry_run), keys_only=keys))
+
+
+def main_entry() -> None:
+    """Console entry point: expected problems get an explanation, unexpected ones a redacted report, never a bare traceback."""
+    from . import crash, tools
+
+    try:
+        app()
+    except tools.SetupError as e:
+        crash.handle_setup_error(e)
+        sys.exit(3)
+    except KeyboardInterrupt:
+        print("\nCancelled.", file=sys.stderr)
+        sys.exit(130)
+    except Exception as e:
+        crash.handle_crash(e, sys.argv)
+        sys.exit(1)

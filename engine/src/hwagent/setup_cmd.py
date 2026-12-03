@@ -358,7 +358,7 @@ def setup_keys(ui: UI, act: Actions) -> bool:
     ui.say(KEYS_HELP)
     for k, (label, var, url, model) in PROVIDERS.items():
         ui.say(f"  - {label}: get a key at {url}")
-    opts = [p[0] for p in PROVIDERS.values()] + ["Skip: use the rule-based mode for now"]
+    opts = [p[0] for p in PROVIDERS.values()] + ["Skip for now (SFP needs a key to run: `sfp setup --keys` adds one later)"]
     i = ui.choose("\nWhich provider do you want to set up?", opts, default=len(opts) - 1)
     if i == len(PROVIDERS):
         ui.say("Skipped. You can run `hw setup --keys` any time. The file .env.example in the project lists every variable.")
@@ -422,6 +422,6 @@ def run_setup(ui: UI, act: Actions, keys_only: bool = False) -> int:
     for n, f in tools.find_all().items():
         ui.say(f"  {'OK  ' if f.ok else 'NOT READY'} {tools.LABEL[n]:20} {f.version or f.problem}")
     done = ok_tools and all(tools.find(n).ok for n in tools.LABEL)
-    ui.say("\nAll set. Try:  hw design \"A USB-powered ESP32 sensor with a green LED\" --auto" if done else
+    ui.say("\nAll set. Run  sfp  to open the app, or  sfp design  in the terminal." if done else
            "\nSome tools are still missing (skipped or failed). `hw design` will tell you exactly which. Run `hw setup` again any time.")
     return 0 if done else 1

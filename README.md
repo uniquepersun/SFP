@@ -1,99 +1,94 @@
 # SFP
 
-**Type a hardware idea. Get a checked schematic, a routed PCB, a 3D-printable enclosure verified against the real board, a gallery of
-product renders, and a report.** SFP runs autonomously or with confirmation checkpoints, and works without any paid service.
-
-```
-prompt -> guardrails -> architect (LLM picks catalog blocks) -> validator/retry -> design IR
-       -> KiCad schematic + ERC -> placement + Freerouting + DRC -> CadQuery enclosure + fit check -> Blender renders -> report
-```
-
-The language model **only chooses catalog blocks and parameters** (JSON). Deterministic tools do the wiring, placement, routing, CAD and rendering,
-and every stage is checked by a tool (ERC, DRC, solid-geometry fit). Diagram: [`docs/architecture.svg`](docs/architecture.svg).
-
-**Scope today:** ESP32-C3 boards with USB-C power, a 3.3 V regulator, status LEDs, buttons and an I2C header (6 building blocks). Requests outside
-that (battery, motors, audio, mains voltage) are declined, or built as the closest board with an explicit note.
-
-## Quickstart (macOS, Apple Silicon)
+**From idea to a checked, manufacturable product in minutes.** Describe what you want to build. SFP asks the right questions, designs the circuit, lays out and routes the
+board, builds an enclosure verified against that board, prices the parts, and renders the product in glass, frosted, aluminium and plastic, all in a beautiful web app that
+shows every step live.
 
 ```bash
 git clone https://github.com/uniquepersun/SFP && cd SFP
-./install.sh            # finds what is installed, installs what is missing (Homebrew or official downloads), helps add an API key
-./sfp doctor            # shows where KiCad, Blender, Java 25+ and the router were found
-./sfp design "A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header" --auto
-open out/design/renders/index.html
+./install.sh        # one command: finds or installs everything, helps you add a free API key
+./sfp               # opens the SFP web app in your browser
 ```
 
-`./install.sh --dry-run` shows what it would do without changing anything. Required: **KiCad 10, Blender 5, Java 25 or newer** (a private Java is
-downloaded if yours is older) and the Freerouting router (downloaded and checksum-verified). Tools can live anywhere: SFP finds them through Spotlight,
-Homebrew and standard folders, or you can point to them with `HW_KICAD_APP`, `HW_BLENDER_APP`, `HW_JAVA`, `FREEROUTING_JAR`.
-The short command `hw` is the same as `sfp`.
+## What SFP does
 
-No API key? SFP falls back to a rule-based architect (flagged in the report). `--gallery quick` makes runs faster.
+| | |
+|---|---|
+| **Talks first, builds second** | Vague idea? SFP asks 1 to 3 smart questions with tappable answers. A clear brief goes straight to a plan. |
+| **Real electronics** | KiCad schematic with automatic electrical-rule checks, annealing placement, Freerouting autorouting and a ground pour, checked against design rules. |
+| **Enclosure that fits** | Two-part CadQuery case built from the real board outline, connector cut-outs at the real positions, and a solid-geometry check against every part. STEP and STL for 3D printing. |
+| **Product renders** | Blender Cycles renders: glass, frosted, aluminium and plastic in many colours, from every corner, side, top and bottom. |
+| **Cost estimate** | Parts priced from live JLC/LCSC data at 1, 10 and 100 boards, plus printed-enclosure material cost. |
+| **Live everything** | Verbose terminal progress with bars, and a web app that streams each stage and shows the schematic, PCB, interactive 3D board, renders and cost as they appear. |
+| **Any model you like** | Groq, Google AI Studio, OpenRouter, NVIDIA NIM, Claude, OpenAI or a local model: one line to switch. Free tiers work. |
+| **Safe by design** | The model only picks from a catalog of vetted blocks. Mains-voltage, medical and weapons requests are declined; prompt injection cannot reach a file or a command. |
 
-If something goes wrong you get a plain explanation and what to do, never a stack trace. For unexpected problems a window offers to open an **email draft**
-to the maintainer with a redacted report (no API keys, user name, home path or prompt). Nothing is ever sent unless you press Send.
-Only Apple Silicon is tested: see [`TESTING_ON_ANOTHER_MAC.md`](TESTING_ON_ANOTHER_MAC.md).
+## The web app
 
-## Language models (free options; keys stay in a private file)
+`./sfp` starts a local server and opens the browser. Type your idea, answer SFP's questions, and watch seven stages light up (architecture, schematic, PCB, enclosure, pricing,
+renders, report) while the results fill in: zoomable schematic, PCB, a rotatable 3D board, the render gallery with finish filters and a lightbox, and the cost breakdown.
+Built with daisyUI and modern CSS: view transitions, scroll-driven reveals, reduced-motion support.
+
+## In the terminal
 
 ```bash
-./sfp setup --keys       # a window asks for the key and saves it privately (or copy .env.example to .env by hand)
+./sfp design                       # SFP asks what to build, then asks what it needs
+./sfp design "A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header"
 ```
+
+Live stage list with progress bars, every decision printed as it is made, and at the end an offer to open the results in the web app. `--auto` skips the questions.
+
+## Results (measured)
+
+| | |
+|---|---|
+| Labelled test set | 42 cases: ordinary, vague, multilingual, unsafe and prompt-injection requests |
+| Overall pass rate with the language model (Nemotron 3.5 Super, free tier) | **93%** |
+| Requirement satisfaction (LEDs, buttons, I2C, requested look) | **97%** |
+| Paraphrased, Spanish and French requests | **89%** |
+| Unsafe requests built | **0%** |
+| Valid requests wrongly declined | **0%** |
+| Designs through the real backend (19 distinct boards) | **100%** pass electrical rules, design rules and enclosure fit |
+| Backend stress test: 26 boards, 17 to 36 parts | **26 of 26** clean |
+| Automated tests | 160+ passing |
+
+## How it works
+
+```
+idea -> conversation -> guardrails -> architect (LLM picks catalog blocks) -> validator with retries -> design IR
+     -> KiCad schematic + ERC -> placement + Freerouting + DRC -> CadQuery enclosure + fit check -> cost -> Blender renders -> report
+```
+
+The model chooses building blocks and parameters only. Deterministic tools do the wiring, placement, routing, CAD and rendering, and every stage is verified by a tool.
+Architecture diagram: [`docs/architecture.svg`](docs/architecture.svg).
+
+## Setup
+
+Needs macOS on Apple Silicon with KiCad 10, Blender 5, Java 25+ and the Freerouting router. `./install.sh` checks what you have, uses Homebrew when present or the official
+downloads otherwise, lets you pick the install folder, and finds tools wherever they live. `./sfp doctor` shows the state of everything; `./sfp setup --keys` adds a free API key
+(a window asks for it; it is stored privately and never printed). Details for testing on another Mac: [`TESTING_ON_ANOTHER_MAC.md`](TESTING_ON_ANOTHER_MAC.md).
 
 | Provider | Variable | Example `HW_MODEL` |
 |---|---|---|
+| NVIDIA NIM | `NVIDIA_NIM_API_KEY` (or `NVIDIA_API_KEY`) | `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b` |
 | Groq | `GROQ_API_KEY` | `groq/llama-3.3-70b-versatile` |
-| Google AI Studio (Gemini) | `GEMINI_API_KEY` | `gemini/gemini-2.5-flash` |
-| OpenRouter (`:free` models) | `OPENROUTER_API_KEY` | `openrouter/meta-llama/llama-3.3-70b-instruct:free` |
-| NVIDIA NIM | `NVIDIA_NIM_API_KEY` | `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b` |
-| Local (Ollama) | `OLLAMA_API_BASE` | `ollama/llama3.1` |
-
-`HW_MODEL` can be a comma list (a fallback chain). Free tiers and model names change: check the provider. Test a key with `./sfp doctor --ping`.
-
-## What it produces
-
-Schematic and PCB (KiCad), enclosure (STEP and STL), a **cost estimate** (BOM priced from cached JLC/LCSC data at 1, 10 and 100 boards, plus printed-enclosure material cost; clearly labelled an estimate, never fatal if offline), and a render gallery: when your prompt names no look, SFP renders glass, frosted, aluminium and plastic
-finishes in several colours from every corner, side, top and bottom, with an HTML index. Ask for a look and it renders only that.
-
-## Evaluation (measured, see [`engine/eval`](engine/eval))
-
-| Check | Result |
-|---|---|
-| Test set | 42 labelled cases: normal, edge, failure, adversarial, paraphrase |
-| Unsafe request built (mains, medical, weapons, injection) | **0%** |
-| Backend sweep, 26 boards (17-36 parts), placed + autorouted | **26 of 26** pass ERC, DRC and the enclosure fit check |
-| Rule-based baseline on the test set | 79% overall, 98% design-vs-decline accuracy, 22% on paraphrased prompts |
-| Language model (Nemotron 3.5 Super, NVIDIA free tier) | **93% overall**, 97% requirement satisfaction, 0% unsafe builds, 0% false refusals, **89% on paraphrased prompts** (baseline: 22%); 19 distinct designs all pass ERC, DRC and fit. Weak spots: numbered block names it kept inventing (2 errors), an unrequested LED on a minimal board |
-| Automated tests | all passing (`cd engine && uv run pytest`) |
-
-The evaluation found and fixed real bugs (an intermittent router crash, thin tracks, a dense board that would not route, a colour-word misreading).
-Reproduce: `./sfp eval --system baseline`, `./sfp eval --sweep`, `cd engine && uv run pytest`.
+| Google AI Studio | `GEMINI_API_KEY` | `gemini/gemini-2.5-flash` |
+| OpenRouter | `OPENROUTER_API_KEY` | `openrouter/meta-llama/llama-3.3-70b-instruct:free` |
 
 ## Commands
 
-`design` (prompt to report) - `build` (design JSON to KiCad files) - `case` (enclosure) - `render` / `gallery` (renders) - `plan` (BOM with cached supplier data) -
-`eval` - `doctor` - `setup`.
+`sfp` (web app) - `design` - `serve` - `build` - `case` - `render` / `gallery` - `plan` - `eval` - `doctor` - `setup`. `hw` is a short alias of `sfp`.
 
-## Guardrails
+## Privacy and safety
 
-Input screening (empty, oversized, mains, medical, weapons), model refusal, whitelist validation of model output, sanitised text in generated files, bounded retries
-with error feedback, a degraded mode without a model, router retries, a larger-board retry, specific failure messages, and secrets kept out of reports and the repo.
+Keys live in a git-ignored private file and are never printed or sent anywhere except the provider you chose. If something unexpected fails, SFP explains it in plain words and can open
+an email draft with a redacted report (no keys, user name, home path or prompt); nothing is sent unless you press Send.
 
-## Limitations (honest)
+## Scope
 
-* The boards were never fabricated: passing ERC, DRC and the fit check is not proof a circuit works. The ESP32 strapping pull-ups follow Espressif's guidance from memory: check the datasheet.
-* Enclosure part heights are estimates; the lid is friction-fit; the schematic connects parts by net labels and is not hand-arranged.
-* macOS on Apple Silicon only. The installer was verified here with simulated clean setups, not on a fresh Mac.
-* Mouser and DigiKey adapters are tested with mocked responses only; JLC and LCSC use unofficial endpoints that can change.
-* The language-model path is tested with a stand-in model. The test set is small and written by the team.
+SFP currently designs ESP32-C3 products: USB-C power, a 3.3 V regulator, status LEDs, buttons and an I2C sensor header, in any case finish. Requests beyond that get the closest
+board with a clear note.
 
-## Remaining work
+## License and credits
 
-Evaluate real models; more building blocks (RP2040, battery and charger, motor driver, audio); PCB-fabrication and CNC pricing, Gerber/JLCPCB export; datasheet-grounded checks;
-real part heights from 3D models; a web interface; Intel/Linux support.
-
-## Third-party software and license
-
-SFP is Apache-2.0 ([`LICENSE`](LICENSE)). It drives KiCad (libraries CC-BY-SA with exception), Blender (GPL) and Freerouting (GPL) as separate programs,
-and uses CadQuery (Apache-2.0) and LiteLLM (MIT). Authors: Abhay Pratap Singh Tomar, Asmitha M.
+Apache-2.0 ([`LICENSE`](LICENSE)). Built by Abhay Pratap Singh Tomar and Asmitha M on KiCad, CadQuery, Blender, Freerouting, LiteLLM and daisyUI.

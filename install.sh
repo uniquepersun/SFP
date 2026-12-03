@@ -75,6 +75,6 @@ say ""; say "Now checking the other tools (KiCad, Blender, Java, the router) and
 ( cd "$HERE/engine" && "$UV" run hw setup $( [ "$DRY" = 1 ] && echo --dry-run ) )
 RC=$?
 say ""
-if [ "$RC" = 0 ]; then say "Done. Try:  ./hw design \"A USB-powered ESP32 sensor with a green LED\" --auto"
+if [ "$RC" = 0 ]; then say "Done. Run  ./sfp  to open the SFP app."
 else say "Setup finished with items still missing (see above). Run ./install.sh or ./hw setup again any time; ./hw doctor shows the state."; fi
 exit 0

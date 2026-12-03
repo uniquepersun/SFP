@@ -89,15 +89,15 @@ def test_main_turns_setup_errors_and_crashes_into_messages(monkeypatch, capsys):
         monkeypatch.setattr(cli, "app", lambda: (_ for _ in ()).throw(exc))
     raises(tools.SetupError("KiCad: was not found.", "Run `hw setup`.", "kicad"))
     with pytest.raises(SystemExit) as e:
-        cli.main()
+        cli.main_entry()
     assert e.value.code == 3 and "Run `hw setup`" in capsys.readouterr().err
     raises(KeyboardInterrupt())
     with pytest.raises(SystemExit) as e:
-        cli.main()
+        cli.main_entry()
     assert e.value.code == 130
     raises(RuntimeError("kaboom"))
     with pytest.raises(SystemExit) as e:
-        cli.main()
+        cli.main_entry()
     assert e.value.code == 1 and "unexpected problem" in capsys.readouterr().err
 
 

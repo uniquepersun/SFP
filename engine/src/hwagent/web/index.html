@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SFP: idea to hardware</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script type="module" src="https://unpkg.com/@google/model-viewer@3/dist/model-viewer.min.js"></script>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" href="/">SFP</a>
+  <span id="status" class="badge badge-soft badge-neutral">checking…</span>
+</header>
+
+<main id="hero" class="hero-wrap">
+  <p class="eyebrow">Idea to hardware</p>
+  <h1 class="display">What shall<br>we <em>build</em>?</h1>
+  <p class="lede">Describe a product. SFP asks what it needs, designs the circuit, lays out the board, builds the enclosure and renders it in glass, frosted, aluminium and plastic.</p>
+  <form id="ask" class="ask">
+    <textarea id="prompt" rows="2" placeholder="A USB-powered desk sensor with a status LED, a button and a temperature sensor…" aria-label="Describe your product"></textarea>
+    <button class="btn btn-primary btn-lg" type="submit">Start <span aria-hidden="true">→</span></button>
+  </form>
+  <div class="chips" id="examples"></div>
+</main>
+
+<main id="work" class="work" hidden>
+  <section class="panel chat" aria-label="Conversation">
+    <h2 class="label">Conversation</h2>
+    <div id="messages" class="messages" aria-live="polite"></div>
+  </section>
+  <section class="panel build" aria-label="Build">
+    <h2 class="label">Build</h2>
+    <ol id="stages" class="stages"></ol>
+    <div id="results" class="results" hidden>
+      <div role="tablist" class="tabs tabs-border" id="tabs"></div>
+      <div id="tabbody" class="tabbody"></div>
+    </div>
+  </section>
+</main>
+<dialog id="lightbox" class="modal"><div class="modal-box lb"><img alt=""></div><form method="dialog" class="modal-backdrop"><button>close</button></form></dialog>
+<script src="/web/app.js" defer></script>
+</body>
+</html>

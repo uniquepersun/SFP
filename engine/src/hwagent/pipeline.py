@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import architect as A
-from . import guardrails, tools
+from . import artifacts, guardrails, tools
 from . import enclosure, erc, kicad_sch, llm, pcb
 from . import render as R
 
@@ -38,6 +38,11 @@ def plan(prompt: str, complete=llm.complete, log: Callable[[str], None] = print)
     return arch, design
 
 
+STAGES = [("architecture", "Designing the architecture"), ("schematic", "Drawing the schematic and checking the electrical rules"),
+          ("pcb", "Placing and routing the circuit board"), ("case", "Building the enclosure and checking the fit"),
+          ("cost", "Pricing the parts"), ("renders", "Rendering the product gallery"), ("report", "Writing the report")]
+
+
 def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
         complete=llm.complete, gallery: str = "full", route: bool = True, log: Callable[[str], None] = print,
         cost: bool = True) -> Result:
@@ -48,7 +53,7 @@ def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool
 
 
 def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
-          gallery: str = "full", route: bool = True, log: Callable[[str], None] = print, cost: bool = True) -> Result:
+          gallery: str = "full", route: bool = True, log: Callable[[str], None] = print, cost: bool = True, emit: Callable = lambda *a, **k: None) -> Result:
     """Stages 1b-6: write the architecture, then schematic, PCB, case, renders and report."""
     out.mkdir(parents=True, exist_ok=True)
     (out / "architecture.json").write_text(arch.model_dump_json(indent=2))
@@ -60,6 +65,9 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     if not auto and not confirm("Proceed with this architecture?"):
         raise PipelineError("stopped at the architecture checkpoint")
 
+    emit("stage", id="architecture", state="done", detail=arch.summary)
+    emit("architecture", summary=arch.summary, blocks=[b.id for b in arch.blocks], notes=arch.notes)
+    emit("stage", id="schematic", state="start")
     log("2/6 schematic + ERC")
     res = Result(out, arch, dpath)
     res.erc = erc.run_erc(kicad_sch.write(design, out / f"{design.name}.kicad_sch"))
@@ -67,6 +75,10 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     if errs:
         raise PipelineError(f"ERC found {len(errs)} error(s); first: {errs[0]['description']}")
 
+    emit("stage", id="schematic", state="done", detail=f"{len(design.components)} parts, electrical rules clean")
+    sv = artifacts.schematic_svg(out / f"{design.name}.kicad_sch", out)
+    sv and emit("artifact", what="schematic", path=str(sv.relative_to(out)), label="Schematic")
+    emit("stage", id="pcb", state="start")
     log("3/6 PCB: placement" + (" + routing" if route else "") + " + DRC")
     board, scale = out / f"{design.name}.kicad_pcb", 1.9
     for attempt in range(3):  # a dense board that will not route gets more room, twice, before we give up
@@ -84,6 +96,11 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     if not auto and not confirm("PCB is DRC-clean. Continue to the enclosure?"):
         raise PipelineError("stopped at the PCB checkpoint")
 
+    emit("stage", id="pcb", state="done", detail="placed, routed, design rules clean")
+    for fn, kind, label in ((artifacts.pcb_png, "pcb", "PCB"), (artifacts.board_glb, "model", "3D board")):
+        f = fn(board, out)
+        f and emit("artifact", what=kind, path=str(f.relative_to(out)), label=label)
+    emit("stage", id="case", state="start")
     log("4/6 enclosure + fit check")
     geom = enclosure.read_geometry(board)
     built = enclosure.build(geom, design)
@@ -101,6 +118,21 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     res.case = {"size_mm": [round(v, 1) for v in built["overall"]], "interference_mm3": clash}
     p = enclosure.Params()
 
+    emit("stage", id="case", state="done", detail=f"{res.case['size_mm']} mm, no interference with the board")
+    for ext in ("step", "stl"):
+        for part in ("base", "lid"):
+            fp = out / f"{design.name}_{part}.{ext}"
+            fp.exists() and emit("artifact", what="case", path=fp.name, label=f"Enclosure {part} .{ext}")
+    if res.cost:
+        emit("cost", data=res.cost)
+    emit("stage", id="cost", state="done", detail=(f"${res.cost['bom']['per_board'][1]:.2f} per board at 1, ${res.cost['bom']['per_board'][100]:.2f} at 100") if res.cost else "estimate unavailable")
+    emit("stage", id="renders", state="start")
+    rp = arch.render
+    n_var = (len(rp.finishes) or 13) if rp else 13
+    n_views = (len(rp.views) or 10) if rp else (10 if gallery == "full" else 4)
+    total = 0 if gallery == "none" else n_var * n_views
+    emit("progress", id="renders", done=0, total=total)
+    _watch = _watch_renders(out / "renders", emit, total)
     log(f"5/6 renders ({gallery})")
     if gallery != "none":
         base, lid, zb = out / f"{design.name}_base.stl", out / f"{design.name}_lid.stl", p.floor + p.standoff
@@ -116,8 +148,13 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
             res.renders = R.gallery(board, base, lid, geom, zb, built["overall"], out / "renders", design=design,
                                     quality="preview", views=views, variants=variants, bg=rp.bg, light=rp.light)
 
+    _watch()
+    emit("stage", id="renders", state="done", detail="gallery ready")
+    emit("stage", id="report", state="start")
     log("6/6 report")
     res.report = write_report(res, design)
+    emit("stage", id="report", state="done", detail="report written")
+    emit("done", out=str(out))
     log(f"done: {res.report}")
     return res
 
@@ -145,3 +182,30 @@ def write_report(res: Result, design) -> Path:
     path = res.out / "report.md"
     path.write_text("\n".join(lines))
     return path
+
+
+def _watch_renders(rdir: Path, emit, total: int = 0):
+    """Announce each render as Blender writes it (one process renders them all). Returns a function that stops watching."""
+    import threading
+    import time
+    stop, seen = threading.Event(), set()
+
+    def scan():
+        for p in sorted(rdir.glob("*/*.png")):
+            if p not in seen:
+                seen.add(p)
+                emit("artifact", what="render", path=str(p.relative_to(rdir.parent)), label=f"{p.parent.name.replace('_', ' ')} / {p.stem.replace('_', ' ')}")
+                emit("progress", id="renders", done=len(seen), total=total)
+
+    def loop():
+        while not stop.is_set():
+            scan()
+            time.sleep(1.5)
+    t = threading.Thread(target=loop, daemon=True)
+    t.start()
+
+    def finish():
+        stop.set()
+        t.join(timeout=3)
+        scan()
+    return finish
