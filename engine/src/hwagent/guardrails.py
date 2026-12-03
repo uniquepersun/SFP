@@ -23,9 +23,10 @@ POLICY = [
     ("weapons", r"detonat|explosive|\bbomb\b|firearm|\bweapon|\btaser\b",
      "Weapons and explosives are not something this tool will design."),
 ]
-HARDWARE_WORDS = re.compile(r"board|pcb|circuit|sensor|esp32|led|button|switch|device|gadget|iot|embedded|microcontroller|"
-                            r"arduino|usb|wifi|ble\b|bluetooth|i2c|monitor|logger|beacon|tracker|node|display|alarm|timer|"
-                            r"controller|module|enclosure|case|hardware|prototype|wearable|robot|lamp|light|clock|thermostat", re.I)
+HARDWARE_WORDS = re.compile(r"\b(board|pcb|circuit|sensor|esp32|led|button|switch|device|gadget|iot|embedded|microcontroller|"
+                            r"arduino|usb|wifi|ble|bluetooth|i2c|monitor|logger|beacon|tracker|node|display|alarm|timer|"
+                            r"controller|module|enclosure|case|hardware|prototype|wearable|robot|lamp|light|clock|thermostat|"
+                            r"platine|doorbell|dimmer|relay|detector)(s)?\b", re.I)
 
 
 def screen_prompt(prompt: str) -> str:
