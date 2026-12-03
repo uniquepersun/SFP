@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+from hwagent import tools
+
 from hwagent import blocks, erc, kicad_sch
 from hwagent.blocks import assemble, esp32_sensor_node
 
@@ -45,7 +47,7 @@ def test_catalog_text_lists_every_block():
     assert all(k in text for k in blocks.BLOCKS)
 
 
-@pytest.mark.skipif(not Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+@pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 def test_led_and_button_board_is_erc_clean(tmp_path):
     d = assemble("t", CORE + [("i2c_header", {}), ("status_led", {}), ("status_led", {}), ("user_button", {})])
     errs = [v for v in erc.run_erc(kicad_sch.write(d, tmp_path / "t.kicad_sch")) if v["severity"] == "error"]

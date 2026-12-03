@@ -9,7 +9,7 @@ import sys
 
 import pcbnew
 
-FP_LIB = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"
+FP_LIB = os.environ.get("HW_FP_LIB", "")  # set by pcb.py from the detected KiCad install
 MM = pcbnew.FromMM
 MIN_DRILL, PAD_GAP, EDGE_GAP, ORIGIN, MIN_TRACK = 0.3, 0.6, 0.8, 30.0, 0.15  # mm
 LOW_WEIGHT = {"GND": 0.05}  # nets that a pour handles
@@ -110,6 +110,8 @@ def build(design: dict, out: str) -> None:
         if not c["footprint"]:
             raise ValueError(f"{c['ref']} has no footprint")
         lib, name = c["footprint"].split(":")
+        if not FP_LIB:
+            raise ValueError("HW_FP_LIB is not set: run through hwagent.pcb.build_pcb")
         fp = pcbnew.FootprintLoad(os.path.join(FP_LIB, lib + ".pretty"), name)
         if fp is None:
             raise ValueError(f"footprint {c['footprint']} not found")

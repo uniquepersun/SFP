@@ -1,9 +1,11 @@
 import pytest
 
+from hwagent import tools
+
 from hwagent import erc, kicad_sch
 from hwagent.ir import Component, Design
 
-pytestmark = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+pytestmark = pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 
 
 def led_board():

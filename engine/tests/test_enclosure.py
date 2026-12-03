@@ -1,9 +1,11 @@
 import pytest
 
+from hwagent import tools
+
 from hwagent import enclosure, erc, pcb
 from hwagent.blocks import esp32_sensor_node
 
-pytestmark = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+pytestmark = pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 
 
 @pytest.fixture(scope="module")

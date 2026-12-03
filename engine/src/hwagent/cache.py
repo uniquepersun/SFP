@@ -3,9 +3,11 @@ import json
 import sqlite3
 import time
 from pathlib import Path
+
+from . import tools
 from typing import Any, Callable
 
-DEFAULT_PATH = Path(".cache/hwagent.sqlite")
+DEFAULT_PATH = tools.CACHE_DIR / "suppliers.sqlite"  # not relative to the working directory
 
 
 class Cache:

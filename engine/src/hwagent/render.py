@@ -4,9 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .erc import KICAD_CLI
-
-BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"  # shortcut: macOS path
+from . import tools
 
 # az: degrees around the product from the front (+ = towards its right); el: degrees above the floor
 VIEWS = {
@@ -148,7 +146,7 @@ def render(pcb: Path, base_stl: Path, lid_stl: Path, geom: dict, z_board: float,
     out.mkdir(parents=True, exist_ok=True)
     x0, y0, x1, y1 = geom["outline"]
     glb = out / "board.glb"
-    r = subprocess.run([KICAD_CLI, "pcb", "export", "glb", "--force", "--include-tracks", "--include-pads", "--include-zones",
+    r = subprocess.run([tools.kicad_cli(), "pcb", "export", "glb", "--force", "--include-tracks", "--include-pads", "--include-zones",
                         "--include-silkscreen", "--include-soldermask", "--subst-models",
                         "--user-origin", f"{(x0 + x1) / 2}x{(y0 + y1) / 2}mm", "-o", str(glb), str(pcb)],
                        capture_output=True, text=True)
@@ -162,7 +160,7 @@ def render(pcb: Path, base_stl: Path, lid_stl: Path, geom: dict, z_board: float,
     with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
         json.dump(params, f)
         f.flush()
-        b = subprocess.run([BLENDER, "-b", "-P", str(Path(__file__).with_name("render_blender.py")), "--", f.name],
+        b = subprocess.run([tools.blender(), "-b", "-P", str(Path(__file__).with_name("render_blender.py")), "--", f.name],
                            capture_output=True, text=True, timeout=1800)
     pngs = [out / n / f"{v['name']}.png" for n in (variants or {"": None}) for v in vs]
     missing = [str(p.relative_to(out)) for p in pngs if not p.exists()]

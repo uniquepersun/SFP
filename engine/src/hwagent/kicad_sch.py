@@ -3,9 +3,9 @@ import re
 import uuid
 from pathlib import Path
 
+from . import tools
 from .ir import Design
 
-LIBS = Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols")  # shortcut: macOS path, make configurable
 _PIN = re.compile(r'\(pin\s+(\S+)\s+\S+\s*\(at\s+([-\d.]+)\s+([-\d.]+)\s+[-\d.]+\).*?\(number\s+"([^"]+)"', re.S)
 _cache: dict[str, tuple[str, dict[str, tuple[float, float]], dict[str, str]]] = {}
 
@@ -31,7 +31,7 @@ def load_symbol(sym: str) -> tuple[str, dict[str, tuple[float, float]], dict[str
     if sym in _cache:
         return _cache[sym]
     lib, name = sym.split(":")
-    text = (LIBS / f"{lib}.kicad_sym").read_text()
+    text = (tools.kicad_symbols() / f"{lib}.kicad_sym").read_text()
     block = _extract(text, name)
     ext = re.search(r'\(extends "([^"]+)"\)', block)
     if ext:  # flatten: take the base symbol, renamed to the child, with the child's Value

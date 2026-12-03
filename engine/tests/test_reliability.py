@@ -24,7 +24,9 @@ def _fake_run(java_failures: int, tmp_ses: Path):
 def jar(tmp_path, monkeypatch):
     j = tmp_path / "fr.jar"
     j.write_text("x")
-    monkeypatch.setattr(pcb, "FREEROUTING", j)
+    monkeypatch.setattr(pcb.tools, "freerouting_jar", lambda: j)
+    monkeypatch.setattr(pcb.tools, "java", lambda: "java")
+    monkeypatch.setattr(pcb.tools, "kicad_python", lambda: "kpython")
     return j
 
 
@@ -48,6 +50,14 @@ def test_router_gives_up_with_a_clear_error_after_all_attempts(tmp_path, monkeyp
 
 
 def test_missing_router_is_an_actionable_error(tmp_path, monkeypatch):
-    monkeypatch.setattr(pcb, "FREEROUTING", tmp_path / "absent.jar")
-    with pytest.raises(FileNotFoundError, match="FREEROUTING_JAR"):
-        pcb.route(tmp_path / "b.kicad_pcb")
+    monkeypatch.setenv("FREEROUTING_JAR", str(tmp_path / "absent.jar"))
+    monkeypatch.setenv("HW_CACHE_DIR", str(tmp_path / "empty-cache"))
+    monkeypatch.setattr(pcb.tools, "CACHE_DIR", tmp_path / "empty-cache")
+    monkeypatch.setattr(pcb.tools, "CONFIG_FILE", tmp_path / "none.json")
+    pcb.tools.refresh()
+    try:
+        with pytest.raises(pcb.tools.SetupError, match="Freerouting") as e:
+            pcb.route(tmp_path / "b.kicad_pcb")
+        assert "hw setup" in e.value.fix
+    finally:
+        pcb.tools.refresh()

@@ -1,10 +1,12 @@
 """Golden product: ESP32-C3 sensor node must stay ERC/DRC clean end to end."""
 import pytest
 
+from hwagent import tools
+
 from hwagent import erc, kicad_sch, pcb
 from hwagent.blocks import esp32_sensor_node
 
-pytestmark = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+pytestmark = pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 
 
 def test_extends_symbol_flattens():
@@ -28,7 +30,7 @@ def test_unused_power_pin_not_auto_ignored(tmp_path):
     assert errs
 
 
-@pytest.mark.skipif(not pcb.FREEROUTING.exists() or pcb.FREEROUTING.stat().st_size != 66225929, reason="Freerouting jar missing")
+@pytest.mark.skipif(not tools.available("freerouting", "java"), reason="Freerouting jar missing")
 def test_node_pcb_routes_clean(tmp_path):
     p = pcb.route(pcb.build_pcb(esp32_sensor_node(), tmp_path / "n.kicad_pcb"))
     assert [v for v in pcb.run_drc(p) if v["severity"] == "error"] == []

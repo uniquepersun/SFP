@@ -1,9 +1,11 @@
 import pytest
 
+from hwagent import tools
+
 from hwagent import erc, pcb
 from test_schematic import led_board
 
-pytestmark = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+pytestmark = pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 
 
 def test_build_has_only_unrouted_errors(tmp_path):
@@ -18,7 +20,7 @@ def test_missing_footprint_rejected(tmp_path):
         pcb.build_pcb(d, tmp_path / "x.kicad_pcb")
 
 
-@pytest.mark.skipif(not pcb.FREEROUTING.exists() or pcb.FREEROUTING.stat().st_size != 66225929, reason="Freerouting jar missing")
+@pytest.mark.skipif(not tools.available("freerouting", "java"), reason="Freerouting jar missing")
 def test_routes_clean(tmp_path):
     p = pcb.route(pcb.build_pcb(led_board(), tmp_path / "led.kicad_pcb"))
     assert [v for v in pcb.run_drc(p) if v["severity"] == "error"] == []
@@ -41,5 +43,5 @@ def test_every_part_inside_outline(tmp_path):
     p = pcb.build_pcb(esp32_sensor_node(), tmp_path / "n.kicad_pcb")
     code = ("import pcbnew,sys;b=pcbnew.LoadBoard(sys.argv[1]);e=b.GetBoardEdgesBoundingBox();"
             "print(all(e.Contains(f.GetBoundingBox(False)) for f in b.GetFootprints()))")
-    out = subprocess.run([pcb.KICAD_PY, "-c", code, str(p)], capture_output=True, text=True).stdout.split()
+    out = subprocess.run([tools.kicad_python(), "-c", code, str(p)], capture_output=True, text=True).stdout.split()
     assert out[-1] == "True"

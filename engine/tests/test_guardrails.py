@@ -3,6 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from hwagent import tools
+
 from hwagent import architect as A
 from hwagent import baseline, erc, guardrails, kicad_sch
 from hwagent import pipeline as PL
@@ -42,7 +44,7 @@ def test_safe_text_blocks_file_injection():
     assert all(c not in safe_text('()"\\\n;') for c in '()"\\\n;')
 
 
-@pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+@pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 def test_injected_label_cannot_break_the_kicad_file(tmp_path):
     d = assemble("t", CORE + [("status_led", {"label": 'x"))) (symbol "evil" (property'})])
     text = kicad_sch.write(d, tmp_path / "t.kicad_sch").read_text()
@@ -104,7 +106,7 @@ def test_baseline_declines_non_hardware():
         baseline.baseline_architect("give me a pizza recipe")
 
 
-needs_kicad = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+needs_kicad = pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 
 
 @needs_kicad

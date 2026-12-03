@@ -3,6 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from hwagent import tools
+
 from hwagent import architect as A
 from hwagent import erc, pcb
 from hwagent import pipeline as PL
@@ -72,7 +74,7 @@ def test_prompt_shows_the_model_the_catalog():
 
 
 # ---- pipeline (real KiCad + CadQuery; renders are captured, not run)
-needs_kicad = pytest.mark.skipif(not erc.Path(erc.KICAD_CLI).exists(), reason="KiCad not installed")
+needs_kicad = pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 
 
 @needs_kicad
@@ -105,7 +107,7 @@ def test_declining_a_checkpoint_stops_the_run(tmp_path):
 
 
 @needs_kicad
-@pytest.mark.skipif(not pcb.FREEROUTING.exists() or pcb.FREEROUTING.stat().st_size != 66225929, reason="Freerouting jar missing")
+@pytest.mark.skipif(not tools.available("freerouting", "java"), reason="Freerouting jar missing")
 def test_pipeline_routes_clean_end_to_end(tmp_path):
     res = PL.run("sensor", tmp_path, complete=FakeLLM(GOOD), gallery="none", route=True, log=lambda m: None)
     assert not [v for v in res.drc if v["severity"] == "error"] and res.report.exists()
