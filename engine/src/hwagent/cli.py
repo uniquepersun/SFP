@@ -8,6 +8,9 @@ app = typer.Typer(no_args_is_help=True)
 @app.callback()
 def main() -> None:
     """Idea-to-hardware agent."""
+    from .config import load_env
+
+    load_env()  # API keys from a git-ignored .env, never from the command line
 
 
 @app.command()
@@ -16,16 +19,39 @@ def version() -> None:
 
 
 @app.command()
-def doctor() -> None:
-    """Check that each supplier endpoint is up and working."""
+def doctor(ping: bool = typer.Option(False, help="Send one tiny request to the configured model to prove the key works")) -> None:
+    """Check suppliers, the CAD/EDA tools and which model keys are present (names only, never values)."""
+    import shutil
+    from pathlib import Path
+
+    from . import config, erc, llm, pcb, render
     from .suppliers import ALL
 
     bad = False
+    print("suppliers")
     for s in ALL:
         ok, detail = s.health()
         skipped = detail == "not configured"
         bad |= not ok and not skipped
-        print(f"{'SKIP' if skipped else 'OK  ' if ok else 'FAIL'} {s.name:8} {detail}")
+        print(f"  {'SKIP' if skipped else 'OK  ' if ok else 'FAIL'} {s.name:8} {detail}")
+    print("tools")
+    for name, path in (("kicad-cli", erc.KICAD_CLI), ("kicad python", pcb.KICAD_PY), ("blender", render.BLENDER),
+                       ("freerouting jar", str(pcb.FREEROUTING)), ("java", shutil.which("java") or "")):
+        ok = bool(path) and Path(path).exists() or name == "java" and bool(path)
+        bad |= not ok
+        print(f"  {'OK  ' if ok else 'FAIL'} {name:16} {path or 'not found'}")
+    print("models (key present?)")
+    for prov, present in config.keys_present().items():
+        print(f"  {'yes' if present else '-  '} {prov}")
+    chain = llm.models_for("architecture")
+    print(f"  configured chain: {', '.join(chain)}")
+    if ping:
+        try:
+            r = llm.complete("intent", [{"role": "user", "content": "Reply with the single word OK."}], max_tokens=8)
+            print(f"  PING OK: {r.choices[0].message.content.strip()[:40]!r}")
+        except Exception as e:
+            bad = True
+            print(f"  PING FAIL: {type(e).__name__}: {str(e)[:200]}")
     raise typer.Exit(1 if bad else 0)
 
 
@@ -191,3 +217,31 @@ def design(
     except (PipelineError, RuntimeError) as e:
         print(f"stopped: {e}")
         raise typer.Exit(1)
+
+
+@app.command(name="eval")
+def eval_cmd(
+    system: str = typer.Option("baseline", help="baseline (rule-based, no model) | model (needs an API key or local model)"),
+    testset: str = typer.Option("eval/testset.json", help="Labelled test set"),
+    out: str = typer.Option("eval/results", help="Output directory"),
+    route: bool = typer.Option(True, help="Autoroute boards (slower, checks DRC properly)"),
+    sweep: bool = typer.Option(False, help="Run the model-free backend sweep instead of the agent test set"),
+) -> None:
+    """Score the agent on the labelled test set (decisions, guardrails, then the real backend), or sweep the backend."""
+    import json
+    from pathlib import Path
+
+    from . import evals
+
+    o = Path(out)
+    o.mkdir(parents=True, exist_ok=True)
+    if sweep:
+        rows = evals.run_sweep(o / "sweep_builds", route=route)
+        summary = evals.summarize_sweep(rows)
+        (o / "sweep.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1))
+        print(json.dumps(summary, indent=1))
+        return
+    results = evals.run_agent_eval(evals.load_cases(Path(testset)), system, o / f"{system}_builds", route=route)
+    summary = evals.summarize(results)
+    evals.write_reports(o, system, results, summary)
+    print(json.dumps(summary, indent=1))
