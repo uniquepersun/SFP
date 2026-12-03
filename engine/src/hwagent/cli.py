@@ -216,7 +216,7 @@ def gallery(
 @app.command()
 def design(
     prompt: str = typer.Argument(None, help="What to build. Leave empty to be asked."),
-    out: str = typer.Option("out/design", help="Output directory"),
+    out: str = typer.Option("", help="Output directory (default: a fresh folder per run under out/web, so runs never overwrite each other)"),
     auto: bool = typer.Option(False, help="Do not ask questions or confirmations: build straight from the prompt"),
     gallery: str = typer.Option("full", help="full (13 finishes x 10 views) | quick | none"),
     route: bool = typer.Option(True, help="Autoroute the PCB"),
@@ -233,7 +233,10 @@ def design(
     tools.preflight("kicad", *(["java", "freerouting"] if route else []), *(["blender"] if gallery != "none" else []))
     if not any(config.keys_present().values()):
         raise tools.SetupError("SFP needs a language model to understand your idea.", "Add a free API key with `sfp setup --keys` (a minute), then run this again.", "model")
-    o = Path(out)
+    import time
+    import uuid
+
+    o = Path(out) if out else Path("out/web") / f"{time.strftime('%H%M%S')}-{uuid.uuid4().hex[:4]}"
     o.mkdir(parents=True, exist_ok=True)
     rep = Reporter(o)
     rep.say("SFP: from idea to a checked board, enclosure and product renders.\n", "bold cyan")
