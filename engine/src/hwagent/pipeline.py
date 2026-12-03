@@ -25,6 +25,7 @@ class Result:
     drc: list = field(default_factory=list)
     case: dict = field(default_factory=dict)
     renders: Path | None = None
+    cost: dict | None = None
     report: Path | None = None
 
 
@@ -45,15 +46,15 @@ def plan(prompt: str, complete=llm.complete, fallback: bool = True, log: Callabl
 
 def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
         complete=llm.complete, gallery: str = "full", route: bool = True, log: Callable[[str], None] = print,
-        fallback: bool = True) -> Result:
+        fallback: bool = True, cost: bool = True) -> Result:
     """gallery: full (13 finishes x 10 views) | quick (4 views) | none."""
     log("1/6 architecture")
     arch, design = plan(prompt, complete, fallback, log)
-    return build(arch, design, out, auto, confirm, gallery, route, log)
+    return build(arch, design, out, auto, confirm, gallery, route, log, cost)
 
 
 def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
-          gallery: str = "full", route: bool = True, log: Callable[[str], None] = print) -> Result:
+          gallery: str = "full", route: bool = True, log: Callable[[str], None] = print, cost: bool = True) -> Result:
     """Stages 1b-6: write the architecture, then schematic, PCB, case, renders and report."""
     out.mkdir(parents=True, exist_ok=True)
     (out / "architecture.json").write_text(arch.model_dump_json(indent=2))
@@ -96,6 +97,13 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     if clash > 0.01:
         raise PipelineError(f"enclosure interferes with the board ({clash:.2f} mm3); check part heights")
     enclosure.export(built, out, design.name)
+    if cost:
+        try:
+            from . import costing
+            res.cost = costing.estimate(design, built["base"].val().Volume(), built["lid"].val().Volume())
+            log(f"    cost estimate: ${res.cost['bom']['per_board'][1]:.2f} BOM per board at 1, ${res.cost['bom']['per_board'][100]:.2f} at 100")
+        except Exception as e:  # an estimate must never fail a design
+            log(f"    cost estimate skipped ({type(e).__name__}: {str(e)[:80]})")
     res.case = {"size_mm": [round(v, 1) for v in built["overall"]], "interference_mm3": clash}
     p = enclosure.Params()
 
@@ -133,6 +141,9 @@ def write_report(res: Result, design) -> Path:
     lines += ["## Known limits", "- Part heights in the enclosure are estimates, not 3D-model heights.",
               "- ESP32 strapping-pin pull-ups follow Espressif's minimal-system guidance from memory: verify against the datasheet.",
               "- Placement and routing are automatic: review the PCB before ordering.", ""]
+    if res.cost:
+        from . import costing
+        lines += [costing.markdown(res.cost)]
     if res.renders:
         lines += ["## Renders", f"Open {res.renders.relative_to(res.out)}", ""]
     if warns:

@@ -47,3 +47,11 @@ def test_digikey_parse(monkeypatch):
 def test_unconfigured_health(monkeypatch):
     monkeypatch.delenv("MOUSER_API_KEY", raising=False)
     assert s.Mouser().health() == (False, "not configured")
+
+
+def test_jlc_no_results_is_an_empty_list_not_a_crash(monkeypatch):
+    """Regression: JLC answers "no results" with componentPageInfo.list = null, which used to raise TypeError."""
+    for body in ({"code": 200, "data": {"componentPageInfo": {"total": 0, "list": None}}}, {"code": 200, "data": {"componentPageInfo": None}},
+                 {"code": 200, "data": None}):
+        monkeypatch.setattr(s.httpx, "post", lambda *a, **kw: _resp(body))
+        assert s.JLC()._search("zzz-no-such-part", 3) == []

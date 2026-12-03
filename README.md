@@ -53,7 +53,7 @@ Only Apple Silicon is tested: see [`TESTING_ON_ANOTHER_MAC.md`](TESTING_ON_ANOTH
 
 ## What it produces
 
-Schematic and PCB (KiCad), enclosure (STEP and STL), and a render gallery: when your prompt names no look, SFP renders glass, frosted, aluminium and plastic
+Schematic and PCB (KiCad), enclosure (STEP and STL), a **cost estimate** (BOM priced from cached JLC/LCSC data at 1, 10 and 100 boards, plus printed-enclosure material cost; clearly labelled an estimate, never fatal if offline), and a render gallery: when your prompt names no look, SFP renders glass, frosted, aluminium and plastic
 finishes in several colours from every corner, side, top and bottom, with an HTML index. Ask for a look and it renders only that.
 
 ## Evaluation (measured, see [`engine/eval`](engine/eval))
@@ -65,7 +65,7 @@ finishes in several colours from every corner, side, top and bottom, with an HTM
 | Backend sweep, 26 boards (17-36 parts), placed + autorouted | **26 of 26** pass ERC, DRC and the enclosure fit check |
 | Rule-based baseline on the test set | 79% overall, 98% design-vs-decline accuracy, 22% on paraphrased prompts |
 | Language model | **not evaluated yet** (no key was available): run `./sfp eval --system model` |
-| Automated tests | 131 passing |
+| Automated tests | all passing (`cd engine && uv run pytest`) |
 
 The evaluation found and fixed real bugs (an intermittent router crash, thin tracks, a dense board that would not route, a colour-word misreading).
 Reproduce: `./sfp eval --system baseline`, `./sfp eval --sweep`, `cd engine && uv run pytest`.
@@ -90,7 +90,7 @@ with error feedback, a degraded mode without a model, router retries, a larger-b
 
 ## Remaining work
 
-Evaluate real models; more building blocks (RP2040, battery and charger, motor driver, audio); costed build options and Gerber/JLCPCB export; datasheet-grounded checks;
+Evaluate real models; more building blocks (RP2040, battery and charger, motor driver, audio); PCB-fabrication and CNC pricing, Gerber/JLCPCB export; datasheet-grounded checks;
 real part heights from 3D models; a web interface; Intel/Linux support.
 
 ## Third-party software and license

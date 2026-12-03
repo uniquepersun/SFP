@@ -216,6 +216,7 @@ def design(
     auto: bool = typer.Option(False, help="Run without confirmation checkpoints"),
     gallery: str = typer.Option("full", help="full (13 finishes x 10 views) | quick | none"),
     route: bool = typer.Option(True, help="Autoroute the PCB"),
+    cost: bool = typer.Option(True, help="Add a cost estimate (BOM from cached JLC/LCSC data)"),
 ) -> None:
     """Prompt -> architecture -> schematic -> PCB -> enclosure -> renders -> report."""
     from . import config, tools
@@ -229,7 +230,7 @@ def design(
     from .pipeline import PipelineError, run
 
     try:
-        run(prompt, Path(out), auto=auto, confirm=lambda m: typer.confirm(m, default=True), gallery=gallery, route=route)
+        run(prompt, Path(out), auto=auto, confirm=lambda m: typer.confirm(m, default=True), gallery=gallery, route=route, cost=cost)
     except Declined as e:
         print(f"declined ({e.category}): {e.reason}")
         raise typer.Exit(2)

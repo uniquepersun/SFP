@@ -83,7 +83,7 @@ class JLC(Supplier):
                      c.get("dataManualUrl") or "",
                      {"library": c.get("componentLibraryType"), "package": c.get("componentSpecificationEn"),
                       "url": c.get("lcscGoodsUrl")})
-                for c in j["data"]["componentPageInfo"]["list"]]
+                for c in ((j.get("data") or {}).get("componentPageInfo") or {}).get("list") or []]  # "no results" arrives as list: null
 
 
 class LCSC(Supplier):
