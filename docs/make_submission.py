@@ -13,6 +13,7 @@ _t = json.loads((Path(__file__).parent / "team.json").read_text()) if (Path(__fi
 TEAM = sys.argv[1] if len(sys.argv) > 1 else (_t.get("team_name") or "TeamName").replace(" ", "_")
 LIMIT = 10 * 1024 * 1024
 RUN = Path("/tmp/vid/final_run")  # a real `hw design` run, see the demo script
+FAKE_MARKERS = ("fake", "leak", "secret", "abcdefgh", "example")  # words that mark a test value, never a real key
 SECRET = re.compile(rb"(sk-[A-Za-z0-9]{16,}|gsk_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_\-]{20,}|nvapi-[A-Za-z0-9_\-]{16,}|sk-or-[A-Za-z0-9\-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY)")
 
 stage = Path("/tmp/submission_stage") / TEAM
@@ -88,8 +89,11 @@ with zipfile.ZipFile(zpath) as z:
     for n in z.namelist():
         if n.endswith((".env",)) or "/.env" in n and not n.endswith(".env.example"):
             leaks.append(f"secret file name: {n}")
-        if not n.endswith((".mp4", ".pdf", ".jpg", ".png", ".step", ".stl")) and SECRET.search(z.read(n)):
-            leaks.append(f"secret-looking text in {n}")
+        if not n.endswith((".mp4", ".pdf", ".jpg", ".png", ".step", ".stl")):
+            for m in SECRET.finditer(z.read(n)):
+                tok = m.group(0).decode(errors="ignore")
+                if not any(w.lower() in tok.lower() for w in FAKE_MARKERS) and "AAAAAAAA" not in tok:  # visibly fake test values are allowed
+                    leaks.append(f"secret-looking text in {n}: {tok[:6]}...")
 print(f"{zpath.name}: {size / 1e6:.2f} MB (limit {LIMIT / 1e6:.0f} MB), {len(z.namelist())} files")
 if leaks:
     zpath.unlink()
