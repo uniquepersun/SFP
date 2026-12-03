@@ -1,0 +1,6 @@
+#!/bin/bash
+# Convenience launcher: ./hw <command> works from anywhere, without activating anything.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+UV="$(command -v uv || true)"; for p in "$HOME/.local/bin/uv" /opt/homebrew/bin/uv /usr/local/bin/uv; do [ -z "$UV" ] && [ -x "$p" ] && UV="$p"; done
+[ -n "$UV" ] || { echo "uv is not installed. Run ./install.sh first."; exit 1; }
+exec "$UV" run --project "$HERE/engine" hw "$@"

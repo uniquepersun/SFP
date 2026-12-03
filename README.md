@@ -15,26 +15,30 @@ and every stage is checked by a tool (ERC, DRC, solid-geometry fit). Diagram: `d
 **Scope today:** ESP32-C3 boards with USB-C power, 3.3 V regulator, status LEDs, buttons and an I2C header (6 blocks). Anything outside
 (battery, motors, audio, mains) is declined or built as the closest board with an explicit note. See *Limitations*.
 
-## Quickstart (macOS, tested)
-
-Prerequisites: [KiCad 10](https://www.kicad.org/) in `/Applications`, [Blender](https://www.blender.org/) in `/Applications`, Java 17+, Python 3.12 with
-[uv](https://docs.astral.sh/uv/), and the Freerouting jar (`~/.cache/hwagent/freerouting-2.6.0.jar`, from the
-[Freerouting releases](https://github.com/freerouting/freerouting/releases); override with `FREEROUTING_JAR`).
+## Quickstart (macOS, Apple Silicon)
 
 ```bash
-cd engine && uv sync
-uv run hw doctor                 # checks tools, suppliers, which model keys are present
-uv run hw design "A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header" --auto --out out/demo
-open out/demo/renders/index.html # browse every finish and angle
+./install.sh            # checks what is installed, installs what is missing (Homebrew or official downloads), helps add an API key
+./hw doctor             # shows where KiCad, Blender, Java 25+ and the router were found
+./hw design "A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header" --auto
+open out/design/renders/index.html
 ```
 
-No API key? `hw design` degrades to a rule-based architect (flagged in the report) so the whole pipeline still runs.
-Use `--gallery quick` (4 views per finish) or `--gallery none` for faster runs; the full gallery is 13 finishes x 10 views.
+`./install.sh --dry-run` shows what it would do without changing anything. Needed versions: **KiCad 10, Blender 5, Java 25 or newer**
+(a private Java is downloaded if yours is older), plus the Freerouting router (downloaded and checksum-verified). Tools can be anywhere:
+they are found by Spotlight, Homebrew and standard folders, or you can point to them (`HW_KICAD_APP`, `HW_BLENDER_APP`, `HW_JAVA`, `FREEROUTING_JAR`).
+
+If something goes wrong you get a plain-language explanation and what to do, never a stack trace. For unexpected problems a window offers to open an
+**email draft** to the maintainer with a redacted report (no API keys, user name, home path or prompt); nothing is ever sent without you pressing Send.
+Only Apple Silicon is tested; see `TESTING_ON_ANOTHER_MAC.md` for the checklist used to verify other machines.
+
+No API key? `hw design` falls back to a rule-based architect (flagged in the report). Use `--gallery quick` for faster runs.
 
 ## Models: free options (keys live in a git-ignored `.env`)
 
 ```bash
-cp .env.example .env     # then fill ONE key; never commit .env
+./hw setup --keys        # easiest: a window asks for the key and saves it privately
+# or by hand: cp .env.example .env, fill ONE key, never commit .env
 ```
 
 | Provider | Variable | Example `HW_MODEL` |
@@ -73,7 +77,7 @@ tests that verify them: report section 4.
 
 * Never fabricated or powered up: ERC/DRC/fit-clean is not proof the circuit works. ESP32 strapping pull-ups follow Espressif guidance from memory: check the datasheet.
 * Enclosure part heights are estimates, not 3D-model heights; lid is friction-fit.
-* Hard-coded macOS tool paths (marked `shortcut:` in code); Linux/Windows and Docker are not done.
+* macOS Apple Silicon only (Intel, Linux and Windows are untested); the installer was verified here with simulated clean setups, not on a fresh Mac.
 * Mouser/DigiKey adapters are tested with mocked responses only; JLC/LCSC use unofficial endpoints that can change.
 * The language-model path is tested with a stand-in model; evaluate your own model with `hw eval --system model`.
 * Test set is small and team-written. No Gerber/JLCPCB export, costed options or web UI yet.

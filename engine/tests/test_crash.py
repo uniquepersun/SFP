@@ -99,3 +99,15 @@ def test_main_turns_setup_errors_and_crashes_into_messages(monkeypatch, capsys):
     with pytest.raises(SystemExit) as e:
         cli.main()
     assert e.value.code == 1 and "unexpected problem" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the installer is a macOS script (BSD sed)")
+def test_installer_shell_redactor_removes_keys_home_user_and_email(tmp_path):
+    """Regression: BSD sed has no \\| alternation, which once let an API key through the installer's log."""
+    root = Path(__file__).resolve().parents[2] / "install.sh"
+    fns = tmp_path / "fns.sh"
+    fns.write_text("".join(l for l in root.read_text().splitlines(True) if l.startswith("redact()")))
+    secret = "x {h}/p as {u} gsk_abcdefghijklmnop1234 sk-proj-AAAAAAAAAAAAAAAAAAAA AIzaSyAAAAAAAAAAAAAAAAAAAAAAAAAAA nvapi-abcdefghijklmnop12 me@example.com".format(h=Path.home(), u=Path.home().name)
+    out = subprocess.run(["/bin/bash", "-c", f". {fns}; redact"], input=secret, capture_output=True, text=True).stdout
+    for leak in ("gsk_abc", "sk-proj", "AIzaSy", "nvapi-abc", "me@example.com", str(Path.home())):
+        assert leak not in out, leak
