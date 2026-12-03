@@ -7,9 +7,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EV = ROOT / "engine" / "eval"
-TEAM = {"name": "TEAM_NAME", "members": [
-    ("Abhay Pratap Singh Tomar", "System design and implementation: engine, pipeline, guardrails, evaluation harness, report (built with Claude Code as AI pair-programmer)."),
-    ("Asmitha M", "CONTRIBUTION_TO_FILL")]}
+_t = json.loads((Path(__file__).parent / "team.json").read_text()) if (Path(__file__).parent / "team.json").exists() else {}
+TEAM = {"name": _t.get("team_name") or "TEAM_NAME", "repo": _t.get("repo_link") or "REPO_LINK",
+        "members": [(m["name"], m.get("role") or "CONTRIBUTION_TO_FILL") for m in _t.get("members", [])]}
 
 
 def load(p):
@@ -67,7 +67,7 @@ code{{font:7.9pt Menlo,monospace;background:#f3f3f3;padding:0 2px}}.sub{{color:#
 .warn{{background:#fff7e6;border-left:3px solid #f59e0b;padding:2pt 5pt;margin:3pt 0}}
 </style>
 <h1>Idea-to-Hardware Agent</h1>
-<div class="sub">Team: <b>{TEAM['name']}</b> &middot; {', '.join(m for m, _ in TEAM['members'])} &middot; 3 Dec 2026 &middot; Code: <b>REPO_LINK</b></div>
+<div class="sub">Team: <b>{TEAM['name']}</b> &middot; {', '.join(m for m, _ in TEAM['members'])} &middot; 3 Dec 2026 &middot; Code: <b>{TEAM['repo']}</b></div>
 
 <h2>1. Problem statement</h2>
 <p>Getting a first hardware prototype takes weeks and four separate expert tools (part search, schematic, PCB, mechanical CAD). Non-experts stall;

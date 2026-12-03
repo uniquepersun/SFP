@@ -8,7 +8,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEAM = sys.argv[1] if len(sys.argv) > 1 else "TeamName"
+import json
+_t = json.loads((Path(__file__).parent / "team.json").read_text()) if (Path(__file__).parent / "team.json").exists() else {}
+TEAM = sys.argv[1] if len(sys.argv) > 1 else (_t.get("team_name") or "TeamName").replace(" ", "_")
 LIMIT = 10 * 1024 * 1024
 RUN = Path("/tmp/vid/final_run")  # a real `hw design` run, see the demo script
 SECRET = re.compile(rb"(sk-[A-Za-z0-9]{16,}|gsk_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_\-]{20,}|nvapi-[A-Za-z0-9_\-]{16,}|sk-or-[A-Za-z0-9\-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY)")
@@ -67,7 +69,7 @@ if RUN.exists():  # a real end-to-end run: report, design files and a few downsc
 | Evaluation data | `evaluation/` (test set, result JSON/markdown, before/after fixes, JVM crash log) |
 | Sample outputs from a real run | `sample_outputs/` |
 
-GitHub repository: REPO_LINK
+GitHub repository: {_t.get('repo_link') or 'REPO_LINK'}
 
 Run it: see `source/README.md` (macOS with KiCad, Blender, Java and uv; `uv run hw doctor` checks the setup).
 """)
@@ -95,3 +97,6 @@ if leaks:
 if size >= LIMIT:
     sys.exit(f"over the 10 MB limit by {(size - LIMIT) / 1e6:.2f} MB: shrink the video or link the repo instead")
 print("secret scan: clean; size: ok")
+left = [t for t in ("TEAM_NAME", "REPO_LINK", "CONTRIBUTION_TO_FILL") if t in (Path(__file__).parent / "report.html").read_text()]
+if left:
+    print(f"WARNING: the report still contains placeholders {left}. Fill docs/team.json, then re-run build_report.py and this script.")

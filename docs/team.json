@@ -1,0 +1,14 @@
+{
+  "team_name": "",
+  "repo_link": "",
+  "members": [
+    {
+      "name": "Abhay Pratap Singh Tomar",
+      "role": "System design and implementation: engine, pipeline, guardrails, evaluation harness, report (built with Claude Code as AI pair-programmer)."
+    },
+    {
+      "name": "Asmitha M",
+      "role": ""
+    }
+  ]
+}

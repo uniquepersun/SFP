@@ -2,6 +2,7 @@
 Inputs: /tmp/vid/{run_log.txt,guard.txt,schematic.png,pcb.png,montage.png}, engine/eval results. python3 docs/make_video.py"""
 import json
 import subprocess
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -46,9 +47,15 @@ def terminal(im, d, text, box, size=17, max_lines=None):
     x0, y0, x1, y1 = box
     d.rounded_rectangle(box, 12, fill=(10, 12, 16), outline=(45, 52, 66))
     y = y0 + 14
-    for line in text.splitlines()[-(max_lines or 99):]:
+    cols = int((x1 - x0 - 36) / (size * 0.602))  # Menlo advance is ~0.602 em
+    wrapped = []
+    for raw in text.splitlines():
+        if raw.strip() == "FINISHED":  # internal sentinel written by the run script, not part of the output
+            continue
+        wrapped += textwrap.wrap(raw, cols, subsequent_indent="    ", replace_whitespace=False) or [""]
+    for line in wrapped[-(max_lines or 99):]:
         col = (120, 220, 140) if line.startswith("$") else (255, 150, 120) if "declined" in line else (220, 226, 236)
-        d.text((x0 + 18, y), line[:118], font=mono(size), fill=col)
+        d.text((x0 + 18, y), line, font=mono(size), fill=col)
         y += size + 6
         if y > y1 - 24:
             break
@@ -79,7 +86,7 @@ im, d = canvas("Architecture")
 paste_fit(im, V / "architecture.png", (40, 130, W - 40, H - 20))
 add("s3", im, "The key decision: the language model only chooses blocks from a fixed catalog, as JSON. Deterministic tools do the wiring, placement, routing and CAD, and every stage is checked by a tool: electrical rules for the schematic, design rules for the board, and a solid geometry fit check for the enclosure. Guardrails wrap the model, and a rule based fallback runs if no model is reachable.")
 
-im, d = canvas("One prompt, six stages", "Real run, no model key: the rule-based architect. Command and output are unedited.")
+im, d = canvas("One prompt, six stages", "Real run with no model key: the rule-based architect. Output as printed (long lines wrapped).")
 terminal(im, d, (V / "run_log.txt").read_text(), (50, 140, W - 50, H - 40), size=18)
 add("s4", im, "Here is a real run, without a model key, so the rule based architect is used. One prompt, six stages, no manual steps. It produced a design with zero electrical and design rule errors, and an enclosure that fits the board.")
 
