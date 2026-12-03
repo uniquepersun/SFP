@@ -23,7 +23,17 @@ def load_env(paths: list[Path] | None = None) -> list[Path]:
             if k and v and k not in os.environ:
                 os.environ[k] = v
         used.append(p)
+    _apply_aliases()
     return used
+
+
+ALIASES = {"NVIDIA_API_KEY": "NVIDIA_NIM_API_KEY"}  # NVIDIA's own sample uses the first name, LiteLLM reads the second
+
+
+def _apply_aliases() -> None:
+    for a, target in ALIASES.items():
+        if os.environ.get(a) and not os.environ.get(target):
+            os.environ[target] = os.environ[a]
 
 
 PROVIDER_KEYS = {  # model prefix -> env var names that unlock it (checked against LiteLLM)

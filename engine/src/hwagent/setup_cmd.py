@@ -27,7 +27,7 @@ PROVIDERS = {  # key -> (label, env var, sign-up page, example model). Free tier
     "groq": ("Groq", "GROQ_API_KEY", "https://console.groq.com/keys", "groq/llama-3.3-70b-versatile"),
     "gemini": ("Google AI Studio (Gemini)", "GEMINI_API_KEY", "https://aistudio.google.com/app/apikey", "gemini/gemini-2.5-flash"),
     "openrouter": ("OpenRouter (free models)", "OPENROUTER_API_KEY", "https://openrouter.ai/keys", "openrouter/meta-llama/llama-3.3-70b-instruct:free"),
-    "nvidia": ("NVIDIA NIM", "NVIDIA_NIM_API_KEY", "https://build.nvidia.com/", "nvidia_nim/meta/llama-3.1-70b-instruct"),
+    "nvidia": ("NVIDIA NIM", "NVIDIA_NIM_API_KEY", "https://build.nvidia.com/", "nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b"),
 }
 
 

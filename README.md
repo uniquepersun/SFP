@@ -46,7 +46,7 @@ Only Apple Silicon is tested: see [`TESTING_ON_ANOTHER_MAC.md`](TESTING_ON_ANOTH
 | Groq | `GROQ_API_KEY` | `groq/llama-3.3-70b-versatile` |
 | Google AI Studio (Gemini) | `GEMINI_API_KEY` | `gemini/gemini-2.5-flash` |
 | OpenRouter (`:free` models) | `OPENROUTER_API_KEY` | `openrouter/meta-llama/llama-3.3-70b-instruct:free` |
-| NVIDIA NIM | `NVIDIA_NIM_API_KEY` | `nvidia_nim/meta/llama-3.1-70b-instruct` |
+| NVIDIA NIM | `NVIDIA_NIM_API_KEY` | `nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b` |
 | Local (Ollama) | `OLLAMA_API_BASE` | `ollama/llama3.1` |
 
 `HW_MODEL` can be a comma list (a fallback chain). Free tiers and model names change: check the provider. Test a key with `./sfp doctor --ping`.

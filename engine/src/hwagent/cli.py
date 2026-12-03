@@ -53,7 +53,7 @@ def doctor(ping: bool = typer.Option(False, help="Send one tiny request to the c
             print(f"  PING OK: {r.choices[0].message.content.strip()[:40]!r}")
         except Exception as e:
             bad = True
-            print(f"  PING FAIL: {type(e).__name__}: {str(e)[:200]}")
+            print(f"  PING FAIL: {str(e)[:400]}")
     raise typer.Exit(1 if bad else 0)
 
 

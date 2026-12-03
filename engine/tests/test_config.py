@@ -24,3 +24,13 @@ def test_env_file_is_gitignored():
     from pathlib import Path
     gi = (Path(__file__).parent.parent.parent / ".gitignore").read_text().splitlines()
     assert ".env" in gi
+
+
+def test_nvidias_own_variable_name_works(monkeypatch):
+    monkeypatch.delenv("NVIDIA_NIM_API_KEY", raising=False)
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-fakefakefakefake123456")
+    config.load_env([])
+    assert os.environ["NVIDIA_NIM_API_KEY"] == "nvapi-fakefakefakefake123456" and config.keys_present()["nvidia_nim"]
+    monkeypatch.setenv("NVIDIA_NIM_API_KEY", "already-set-fake-value")
+    config.load_env([])
+    assert os.environ["NVIDIA_NIM_API_KEY"] == "already-set-fake-value"  # an explicit value is never overwritten
