@@ -1,12 +1,13 @@
 [project]
-name = "hwagent"
+name = "sfp"
 version = "0.1.0"
-description = "Idea-to-hardware agent engine"
+description = "SFP: prompt to checked schematic, PCB, enclosure and product renders"
 requires-python = ">=3.12"
 dependencies = ["litellm>=1.50", "typer>=0.12", "pydantic>=2.7", "httpx>=0.27", "cadquery>=2.4"]
 
 [project.scripts]
 hw = "hwagent.cli:main"
+sfp = "hwagent.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

@@ -398,7 +398,7 @@ def config_safe(text: str) -> str:
 # ------------------------------------------------------------------ main flow
 def run_setup(ui: UI, act: Actions, keys_only: bool = False) -> int:
     """Returns 0 if everything needed is ready, 1 if something was skipped or failed."""
-    ui.say("Idea-to-Hardware Agent: setup\n")
+    ui.say("SFP: setup\n")
     if sys.platform != "darwin":
         ui.say("This setup is for macOS. On other systems install KiCad 10, Blender 5, Java 25 and the Freerouting jar yourself, then run `hw doctor`.")
         return 1

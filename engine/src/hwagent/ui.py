@@ -16,7 +16,7 @@ def _esc(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def dialog(message: str, buttons: list[str], title: str = "Idea-to-Hardware Agent", default: str | None = None,
+def dialog(message: str, buttons: list[str], title: str = "SFP", default: str | None = None,
            icon: str = "note", answer: str | None = None, hidden: bool = False) -> tuple[str | None, str]:
     """Show a native dialog. -> (button pressed or None if cancelled/unavailable, text entered)."""
     if not gui_available():

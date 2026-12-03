@@ -71,7 +71,7 @@ def add(name, im, narration):
 
 
 im, d = canvas()
-d.text((50, 250), "Idea-to-Hardware Agent", font=font(66, True), fill=FG)
+d.text((50, 250), "SFP", font=font(66, True), fill=FG)
 d.text((50, 340), "Prompt in. Checked schematic, routed PCB, enclosure and product renders out.", font=font(28), fill=MUT)
 d.text((50, 560), "Abhay Pratap Singh Tomar  -  Asmitha M", font=font(30), fill=ACC)
 add("s1", im, "Idea to Hardware Agent. A language model agent that turns a plain language product idea into a checked schematic, a routed circuit board, a three D printable enclosure, and product renders. By Abhay Pratap Singh Tomar and Asmitha M.")

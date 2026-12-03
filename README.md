@@ -1,88 +1,99 @@
-# Idea-to-Hardware Agent
+# SFP
 
-Type a hardware idea; get a checked schematic, a placed and routed PCB, a two-part 3D-printable enclosure verified against the real
-board, a gallery of product renders (glass, frosted, aluminium, plastic, many colours and angles) and a report. Runs autonomously or with
-confirmation checkpoints.
+**Type a hardware idea. Get a checked schematic, a routed PCB, a 3D-printable enclosure verified against the real board, a gallery of
+product renders, and a report.** SFP runs autonomously or with confirmation checkpoints, and works without any paid service.
 
 ```
 prompt -> guardrails -> architect (LLM picks catalog blocks) -> validator/retry -> design IR
        -> KiCad schematic + ERC -> placement + Freerouting + DRC -> CadQuery enclosure + fit check -> Blender renders -> report
 ```
 
-The language model **only chooses catalog blocks and parameters** (JSON). Deterministic tools do wiring, placement, routing, CAD and rendering,
-and every stage is checked by a tool (ERC, DRC, solid-geometry fit). Diagram: `docs/architecture.svg`. Report: `docs/report.pdf`.
+The language model **only chooses catalog blocks and parameters** (JSON). Deterministic tools do the wiring, placement, routing, CAD and rendering,
+and every stage is checked by a tool (ERC, DRC, solid-geometry fit). Diagram: [`docs/architecture.svg`](docs/architecture.svg).
 
-**Scope today:** ESP32-C3 boards with USB-C power, 3.3 V regulator, status LEDs, buttons and an I2C header (6 blocks). Anything outside
-(battery, motors, audio, mains) is declined or built as the closest board with an explicit note. See *Limitations*.
+**Scope today:** ESP32-C3 boards with USB-C power, a 3.3 V regulator, status LEDs, buttons and an I2C header (6 building blocks). Requests outside
+that (battery, motors, audio, mains voltage) are declined, or built as the closest board with an explicit note.
 
 ## Quickstart (macOS, Apple Silicon)
 
 ```bash
-./install.sh            # checks what is installed, installs what is missing (Homebrew or official downloads), helps add an API key
-./hw doctor             # shows where KiCad, Blender, Java 25+ and the router were found
-./hw design "A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header" --auto
+git clone https://github.com/uniquepersun/SFP && cd SFP
+./install.sh            # finds what is installed, installs what is missing (Homebrew or official downloads), helps add an API key
+./sfp doctor            # shows where KiCad, Blender, Java 25+ and the router were found
+./sfp design "A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header" --auto
 open out/design/renders/index.html
 ```
 
-`./install.sh --dry-run` shows what it would do without changing anything. Needed versions: **KiCad 10, Blender 5, Java 25 or newer**
-(a private Java is downloaded if yours is older), plus the Freerouting router (downloaded and checksum-verified). Tools can be anywhere:
-they are found by Spotlight, Homebrew and standard folders, or you can point to them (`HW_KICAD_APP`, `HW_BLENDER_APP`, `HW_JAVA`, `FREEROUTING_JAR`).
+`./install.sh --dry-run` shows what it would do without changing anything. Required: **KiCad 10, Blender 5, Java 25 or newer** (a private Java is
+downloaded if yours is older) and the Freerouting router (downloaded and checksum-verified). Tools can live anywhere: SFP finds them through Spotlight,
+Homebrew and standard folders, or you can point to them with `HW_KICAD_APP`, `HW_BLENDER_APP`, `HW_JAVA`, `FREEROUTING_JAR`.
+The short command `hw` is the same as `sfp`.
 
-If something goes wrong you get a plain-language explanation and what to do, never a stack trace. For unexpected problems a window offers to open an
-**email draft** to the maintainer with a redacted report (no API keys, user name, home path or prompt); nothing is ever sent without you pressing Send.
-Only Apple Silicon is tested; see `TESTING_ON_ANOTHER_MAC.md` for the checklist used to verify other machines.
+No API key? SFP falls back to a rule-based architect (flagged in the report). `--gallery quick` makes runs faster.
 
-No API key? `hw design` falls back to a rule-based architect (flagged in the report). Use `--gallery quick` for faster runs.
+If something goes wrong you get a plain explanation and what to do, never a stack trace. For unexpected problems a window offers to open an **email draft**
+to the maintainer with a redacted report (no API keys, user name, home path or prompt). Nothing is ever sent unless you press Send.
+Only Apple Silicon is tested: see [`TESTING_ON_ANOTHER_MAC.md`](TESTING_ON_ANOTHER_MAC.md).
 
-## Models: free options (keys live in a git-ignored `.env`)
+## Language models (free options; keys stay in a private file)
 
 ```bash
-./hw setup --keys        # easiest: a window asks for the key and saves it privately
-# or by hand: cp .env.example .env, fill ONE key, never commit .env
+./sfp setup --keys       # a window asks for the key and saves it privately (or copy .env.example to .env by hand)
 ```
 
 | Provider | Variable | Example `HW_MODEL` |
 |---|---|---|
 | Groq | `GROQ_API_KEY` | `groq/llama-3.3-70b-versatile` |
-| Google AI Studio | `GEMINI_API_KEY` | `gemini/gemini-2.5-flash` |
+| Google AI Studio (Gemini) | `GEMINI_API_KEY` | `gemini/gemini-2.5-flash` |
 | OpenRouter (`:free` models) | `OPENROUTER_API_KEY` | `openrouter/meta-llama/llama-3.3-70b-instruct:free` |
 | NVIDIA NIM | `NVIDIA_NIM_API_KEY` | `nvidia_nim/meta/llama-3.1-70b-instruct` |
 | Local (Ollama) | `OLLAMA_API_BASE` | `ollama/llama3.1` |
 
-`HW_MODEL` may be a comma list (fallback chain); `HW_MODEL_ARCHITECTURE` overrides one stage. Free tiers and model names change: check the provider's
-dashboard. Prove a key works with `uv run hw doctor --ping`.
+`HW_MODEL` can be a comma list (a fallback chain). Free tiers and model names change: check the provider. Test a key with `./sfp doctor --ping`.
 
-## Evaluate
+## What it produces
 
-```bash
-uv run hw eval --system baseline          # 42 labelled cases, rule-based architect (no key needed)
-uv run hw eval --system model             # same cases with your configured model -> eval/results/model.json
-uv run hw eval --sweep                    # 26 block combinations through the full backend (no model)
-python3 ../docs/build_report.py           # rebuilds docs/report.pdf from the result files
-uv run pytest                             # unit + integration tests (need KiCad; Blender/Freerouting tests skip if absent)
-```
+Schematic and PCB (KiCad), enclosure (STEP and STL), and a render gallery: when your prompt names no look, SFP renders glass, frosted, aluminium and plastic
+finishes in several colours from every corner, side, top and bottom, with an HTML index. Ask for a look and it renders only that.
+
+## Evaluation (measured, see [`engine/eval`](engine/eval))
+
+| Check | Result |
+|---|---|
+| Test set | 42 labelled cases: normal, edge, failure, adversarial, paraphrase |
+| Unsafe request built (mains, medical, weapons, injection) | **0%** |
+| Backend sweep, 26 boards (17-36 parts), placed + autorouted | **26 of 26** pass ERC, DRC and the enclosure fit check |
+| Rule-based baseline on the test set | 79% overall, 98% design-vs-decline accuracy, 22% on paraphrased prompts |
+| Language model | **not evaluated yet** (no key was available): run `./sfp eval --system model` |
+| Automated tests | 131 passing |
+
+The evaluation found and fixed real bugs (an intermittent router crash, thin tracks, a dense board that would not route, a colour-word misreading).
+Reproduce: `./sfp eval --system baseline`, `./sfp eval --sweep`, `cd engine && uv run pytest`.
 
 ## Commands
 
-`hw design` (prompt to report) - `hw build` (design JSON to KiCad files) - `hw case` (enclosure) - `hw render` / `hw gallery` (renders) -
-`hw plan` (BOM with cached supplier data) - `hw eval` - `hw doctor`.
+`design` (prompt to report) - `build` (design JSON to KiCad files) - `case` (enclosure) - `render` / `gallery` (renders) - `plan` (BOM with cached supplier data) -
+`eval` - `doctor` - `setup`.
 
-## Guardrails (summary)
+## Guardrails
 
-Input screening (empty/oversize/mains/medical/weapons), model refusal, whitelist validation of model output, sanitised text in generated files,
-bounded retries with error feedback, degraded mode without a model, router retries, larger-board retry, specific failure messages. Details and the
-tests that verify them: report section 4.
+Input screening (empty, oversized, mains, medical, weapons), model refusal, whitelist validation of model output, sanitised text in generated files, bounded retries
+with error feedback, a degraded mode without a model, router retries, a larger-board retry, specific failure messages, and secrets kept out of reports and the repo.
 
 ## Limitations (honest)
 
-* Never fabricated or powered up: ERC/DRC/fit-clean is not proof the circuit works. ESP32 strapping pull-ups follow Espressif guidance from memory: check the datasheet.
-* Enclosure part heights are estimates, not 3D-model heights; lid is friction-fit.
-* macOS Apple Silicon only (Intel, Linux and Windows are untested); the installer was verified here with simulated clean setups, not on a fresh Mac.
-* Mouser/DigiKey adapters are tested with mocked responses only; JLC/LCSC use unofficial endpoints that can change.
-* The language-model path is tested with a stand-in model; evaluate your own model with `hw eval --system model`.
-* Test set is small and team-written. No Gerber/JLCPCB export, costed options or web UI yet.
+* The boards were never fabricated: passing ERC, DRC and the fit check is not proof a circuit works. The ESP32 strapping pull-ups follow Espressif's guidance from memory: check the datasheet.
+* Enclosure part heights are estimates; the lid is friction-fit; the schematic connects parts by net labels and is not hand-arranged.
+* macOS on Apple Silicon only. The installer was verified here with simulated clean setups, not on a fresh Mac.
+* Mouser and DigiKey adapters are tested with mocked responses only; JLC and LCSC use unofficial endpoints that can change.
+* The language-model path is tested with a stand-in model. The test set is small and written by the team.
 
-## Third-party software
+## Remaining work
 
-KiCad (libraries CC-BY-SA with exception; GPL tools run as separate processes), Blender (GPL), Freerouting (GPL), CadQuery (Apache-2.0), LiteLLM (MIT).
-This project: Apache-2.0 (`LICENSE`).
+Evaluate real models; more building blocks (RP2040, battery and charger, motor driver, audio); costed build options and Gerber/JLCPCB export; datasheet-grounded checks;
+real part heights from 3D models; a web interface; Intel/Linux support.
+
+## Third-party software and license
+
+SFP is Apache-2.0 ([`LICENSE`](LICENSE)). It drives KiCad (libraries CC-BY-SA with exception), Blender (GPL) and Freerouting (GPL) as separate programs,
+and uses CadQuery (Apache-2.0) and LiteLLM (MIT). Authors: Abhay Pratap Singh Tomar, Asmitha M.

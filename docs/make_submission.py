@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 import json
 _t = json.loads((Path(__file__).parent / "team.json").read_text()) if (Path(__file__).parent / "team.json").exists() else {}
-TEAM = sys.argv[1] if len(sys.argv) > 1 else (_t.get("team_name") or "TeamName").replace(" ", "_")
+TEAM = sys.argv[1] if len(sys.argv) > 1 else (_t.get("team_name") or "SFP").replace(" ", "_")
 LIMIT = 10 * 1024 * 1024
 RUN = Path("/tmp/vid/final_run")  # a real `hw design` run, see the demo script
 FAKE_MARKERS = ("fake", "leak", "secret", "abcdefgh", "example")  # words that mark a test value, never a real key
@@ -58,7 +58,7 @@ if RUN.exists():  # a real end-to-end run: report, design files and a few downsc
             im.thumbnail((640, 480))
             im.save(so / (rel.replace("/", "_") + ".jpg"), quality=80)
 
-(stage / "SUBMISSION.md").write_text(f"""# {TEAM}: Idea-to-Hardware Agent
+(stage / "SUBMISSION.md").write_text(f"""# {TEAM}: SFP
 
 | Required item | Where |
 |---|---|

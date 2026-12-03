@@ -1,5 +1,5 @@
 #!/bin/bash
-# Idea-to-Hardware Agent: installer for macOS on Apple Silicon.
+# SFP: installer for macOS on Apple Silicon.
 #   ./install.sh            install everything that is missing, step by step (asks before each thing)
 #   ./install.sh --dry-run  show what would be done, change nothing
 # Written for the bash 3.2 that ships with macOS. If a step fails it explains, saves a log and offers (never sends) an email draft.
@@ -24,7 +24,7 @@ fail() {  # fail "what went wrong" "what to try"
   say "A redacted log was saved: $LOG.report (no passwords or API keys, your user name removed)."
   if [ -t 0 ] && command -v osascript >/dev/null 2>&1 && [ -z "${CI:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
     local btn
-    btn=$(osascript -e "display dialog \"The installer hit a problem:\\n\\n$1\\n\\nA redacted log was saved. Open an email draft to $REPORT_EMAIL? Nothing is sent until you press Send in your mail app.\" with title \"Idea-to-Hardware Agent\" buttons {\"Don't send\", \"Open email draft\"} default button \"Open email draft\" with icon caution" 2>/dev/null) || btn=""
+    btn=$(osascript -e "display dialog \"The installer hit a problem:\\n\\n$1\\n\\nA redacted log was saved. Open an email draft to $REPORT_EMAIL? Nothing is sent until you press Send in your mail app.\" with title \"SFP\" buttons {\"Don't send\", \"Open email draft\"} default button \"Open email draft\" with icon caution" 2>/dev/null) || btn=""
     case "$btn" in *"Open email draft"*)
       local body; body="$(printf 'Installer problem: %s\n\nPlease attach: %s\n\n%s' "$1" "$LOG.report" "$(head -c 900 "$LOG.report")" | urlencode)"
       open "mailto:$REPORT_EMAIL?subject=hwagent%20installer%20problem&body=$body" 2>/dev/null
@@ -36,7 +36,7 @@ fail() {  # fail "what went wrong" "what to try"
   exit 1
 }
 
-say "Idea-to-Hardware Agent: installer"; say ""
+say "SFP: installer"; say ""
 [ "$(uname -s)" = "Darwin" ] || fail "This installer is for macOS only." "On other systems install KiCad 10, Blender 5, Java 25 and Freerouting yourself (see README), then run: uv run hw doctor"
 if [ "$(uname -m)" != "arm64" ]; then
   say "This Mac is not Apple Silicon. The project is only tested on Apple Silicon: it may work on Intel but that is untested."

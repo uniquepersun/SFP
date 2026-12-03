@@ -9,7 +9,7 @@ app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)  # error
 
 @app.callback()
 def main() -> None:
-    """Idea-to-hardware agent."""
+    """SFP: prompt in, checked schematic, PCB, enclosure and product renders out."""
     from .config import load_env
 
     load_env()  # API keys from a git-ignored .env, never from the command line

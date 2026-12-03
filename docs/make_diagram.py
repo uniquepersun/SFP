@@ -35,7 +35,7 @@ def path(d, red=False, dash=True):
 
 G, B, A, R = ("#ecfdf5", "#10b981"), ("#eff6ff", "#3b82f6"), ("#fffbeb", "#f59e0b"), ("#fef2f2", "#ef4444")
 GREY = ("#f8fafc", "#94a3b8")
-o.append('<text x="20" y="28" font-size="16" font-weight="700" fill="#0f172a">Idea-to-Hardware Agent: prompt in, fabrication-ready design and product renders out</text>')
+o.append('<text x="20" y="28" font-size="16" font-weight="700" fill="#0f172a">SFP: prompt in, fabrication-ready design and product renders out</text>')
 box(20, 60, 140, 62, "User prompt", "plain-language idea|(optional look / budget)", *GREY)
 box(200, 60, 190, 62, "Input guardrails", "empty / oversize / mains / medical|weapons screen, control chars", *R, dash=True)
 box(430, 60, 230, 62, "Architect (LLM via LiteLLM)", "Groq / Gemini / OpenRouter / NVIDIA / local|picks blocks from a fixed catalog", *A)
