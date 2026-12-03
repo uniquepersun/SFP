@@ -36,7 +36,7 @@ if vid.exists():
 ev = stage / "evaluation"
 ev.mkdir()
 for p in (ROOT / "engine" / "eval").rglob("*"):
-    if p.is_file() and p.suffix in (".json", ".md", ".log") and "_builds" not in p.parts:
+    if p.is_file() and p.suffix in (".json", ".md", ".log") and not any(part.endswith("_builds") for part in p.parts):
         d = ev / p.relative_to(ROOT / "engine" / "eval")
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, d)
