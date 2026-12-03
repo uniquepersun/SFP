@@ -1,8 +1,10 @@
+import sys
+
 import typer
 
 from . import __version__
 
-app = typer.Typer(no_args_is_help=True)
+app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)  # errors reach main() below, never a stack dump
 
 
 @app.callback()
@@ -21,10 +23,7 @@ def version() -> None:
 @app.command()
 def doctor(ping: bool = typer.Option(False, help="Send one tiny request to the configured model to prove the key works")) -> None:
     """Check suppliers, the CAD/EDA tools and which model keys are present (names only, never values)."""
-    import shutil
-    from pathlib import Path
-
-    from . import config, erc, llm, pcb, render
+    from . import config, llm, tools
     from .suppliers import ALL
 
     bad = False
@@ -34,12 +33,15 @@ def doctor(ping: bool = typer.Option(False, help="Send one tiny request to the c
         skipped = detail == "not configured"
         bad |= not ok and not skipped
         print(f"  {'SKIP' if skipped else 'OK  ' if ok else 'FAIL'} {s.name:8} {detail}")
-    print("tools")
-    for name, path in (("kicad-cli", erc.KICAD_CLI), ("kicad python", pcb.KICAD_PY), ("blender", render.BLENDER),
-                       ("freerouting jar", str(pcb.FREEROUTING)), ("java", shutil.which("java") or "")):
-        ok = bool(path) and Path(path).exists() or name == "java" and bool(path)
-        bad |= not ok
-        print(f"  {'OK  ' if ok else 'FAIL'} {name:16} {path or 'not found'}")
+    print("tools (hw setup installs or locates anything missing)")
+    for name, f in tools.find_all().items():
+        bad |= not f.ok
+        where = f"{f.path}  [{f.source}]" if f.path else ""
+        print(f"  {'OK  ' if f.ok else 'FAIL'} {tools.LABEL[name]:20} {f.version or '-':14} {where}")
+        if f.problem:
+            print(f"       problem: {f.problem}")
+        if f.warning:
+            print(f"       note: {f.warning}")
     print("models (key present?)")
     for prov, present in config.keys_present().items():
         print(f"  {'yes' if present else '-  '} {prov}")
@@ -245,3 +247,20 @@ def eval_cmd(
     summary = evals.summarize(results)
     evals.write_reports(o, system, results, summary)
     print(json.dumps(summary, indent=1))
+
+
+def main() -> None:
+    """Console entry point: expected problems get an explanation, unexpected ones a redacted report, never a bare traceback."""
+    from . import crash, tools
+
+    try:
+        app()
+    except tools.SetupError as e:
+        crash.handle_setup_error(e)
+        sys.exit(3)
+    except KeyboardInterrupt:
+        print("\nCancelled.", file=sys.stderr)
+        sys.exit(130)
+    except Exception as e:
+        crash.handle_crash(e, sys.argv)
+        sys.exit(1)
