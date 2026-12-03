@@ -50,7 +50,7 @@ def sweep_row(label, key, f=pct):
     return f"<tr><td>{label}</td><td>{g(sw1)}</td><td>{g(sw2)}</td></tr>"
 
 
-model_note = ("The language model column is filled from <code>eval/results/model.json</code>." if model else
+model_note = (f"<b>Language model column:</b> {model['summary'].get('model', 'a configured model')}. It fixed 7 cases the baseline failed (vague, paraphrased and Spanish/French prompts) and broke 1 (N07: added an LED and a button to a minimal board). Its 2 errors are numbered block names (status_led_2) it kept inventing despite 3 corrective retries." if model else
               "<b>The language-model column is empty: no model was evaluated</b> (no paid API key was available). The harness is ready: "
               "<code>hw eval --system model</code> with any free-tier key in <code>.env</code> fills it. The rule-based baseline is what ran.")
 fails = [r for r in (v2 or {"results": []})["results"] if not r["passed"]]

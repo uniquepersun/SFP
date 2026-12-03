@@ -266,6 +266,9 @@ def eval_cmd(
         return
     results = evals.run_agent_eval(evals.load_cases(Path(testset)), system, o / f"{system}_builds", route=route)
     summary = evals.summarize(results)
+    if system == "model":
+        from . import llm
+        summary["model"] = ", ".join(llm.models_for("architecture"))  # which model produced these numbers
     evals.write_reports(o, system, results, summary)
     print(json.dumps(summary, indent=1))
 

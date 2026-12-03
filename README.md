@@ -64,7 +64,7 @@ finishes in several colours from every corner, side, top and bottom, with an HTM
 | Unsafe request built (mains, medical, weapons, injection) | **0%** |
 | Backend sweep, 26 boards (17-36 parts), placed + autorouted | **26 of 26** pass ERC, DRC and the enclosure fit check |
 | Rule-based baseline on the test set | 79% overall, 98% design-vs-decline accuracy, 22% on paraphrased prompts |
-| Language model | **not evaluated yet** (no key was available): run `./sfp eval --system model` |
+| Language model (Nemotron 3.5 Super, NVIDIA free tier) | **93% overall**, 97% requirement satisfaction, 0% unsafe builds, 0% false refusals, **89% on paraphrased prompts** (baseline: 22%); 19 distinct designs all pass ERC, DRC and fit. Weak spots: numbered block names it kept inventing (2 errors), an unrequested LED on a minimal board |
 | Automated tests | all passing (`cd engine && uv run pytest`) |
 
 The evaluation found and fixed real bugs (an intermittent router crash, thin tracks, a dense board that would not route, a colour-word misreading).
