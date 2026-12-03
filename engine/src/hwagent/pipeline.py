@@ -28,12 +28,8 @@ class Result:
     report: Path | None = None
 
 
-def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
-        complete=llm.complete, gallery: str = "full", route: bool = True, log: Callable[[str], None] = print,
-        fallback: bool = True) -> Result:
-    """gallery: full (13 finishes x 10 views) | quick (4 views) | none."""
-    out.mkdir(parents=True, exist_ok=True)
-    log("1/6 architecture")
+def plan(prompt: str, complete=llm.complete, fallback: bool = True, log: Callable[[str], None] = print):
+    """Stage 1: prompt -> (architecture, design). Raises guardrails.Declined for unsafe or out-of-scope requests."""
     prompt = guardrails.screen_prompt(prompt)  # raises Declined for empty, oversized, mains, medical, weapons
     try:
         arch, design = A.architect(prompt, complete)
@@ -44,6 +40,22 @@ def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool
         arch = baseline.baseline_architect(prompt)  # may raise Declined for non-hardware prompts
         arch.notes.append(f"degraded mode: {type(e).__name__}")
         design = assemble(arch.name, [(b.id, b.params) for b in arch.blocks])
+    return arch, design
+
+
+def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
+        complete=llm.complete, gallery: str = "full", route: bool = True, log: Callable[[str], None] = print,
+        fallback: bool = True) -> Result:
+    """gallery: full (13 finishes x 10 views) | quick (4 views) | none."""
+    log("1/6 architecture")
+    arch, design = plan(prompt, complete, fallback, log)
+    return build(arch, design, out, auto, confirm, gallery, route, log)
+
+
+def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], bool] = lambda m: True,
+          gallery: str = "full", route: bool = True, log: Callable[[str], None] = print) -> Result:
+    """Stages 1b-6: write the architecture, then schematic, PCB, case, renders and report."""
+    out.mkdir(parents=True, exist_ok=True)
     (out / "architecture.json").write_text(arch.model_dump_json(indent=2))
     dpath = out / f"{design.name}.design.json"
     dpath.write_text(design.model_dump_json(indent=2))
@@ -61,11 +73,17 @@ def run(prompt: str, out: Path, auto: bool = True, confirm: Callable[[str], bool
         raise PipelineError(f"ERC found {len(errs)} error(s); first: {errs[0]['description']}")
 
     log("3/6 PCB: placement" + (" + routing" if route else "") + " + DRC")
-    board = pcb.build_pcb(design, out / f"{design.name}.kicad_pcb")
-    if route:
-        pcb.route(board)
-    res.drc = pcb.run_drc(board)
-    derrs = [v for v in res.drc if v["severity"] == "error" and (route or v["type"] != "unconnected_items")]  # unrouted is expected without routing
+    board, scale = out / f"{design.name}.kicad_pcb", 1.9
+    for attempt in range(3):  # a dense board that will not route gets more room, twice, before we give up
+        board = pcb.build_pcb(design, board, area_scale=scale)
+        if route:
+            pcb.route(board)
+        res.drc = pcb.run_drc(board)
+        derrs = [v for v in res.drc if v["severity"] == "error" and (route or v["type"] != "unconnected_items")]  # unrouted is expected without routing
+        if not derrs or any(v["type"] != "unconnected_items" for v in derrs):
+            break
+        scale *= 1.35
+        log(f"    {len(derrs)} unrouted connection(s); retrying with a larger board")
     if derrs:
         raise PipelineError(f"DRC found {len(derrs)} error(s); first: {derrs[0]['type']}: {derrs[0]['description']}")
     if not auto and not confirm("PCB is DRC-clean. Continue to the enclosure?"):

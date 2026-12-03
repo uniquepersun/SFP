@@ -11,7 +11,7 @@ import pcbnew
 
 FP_LIB = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"
 MM = pcbnew.FromMM
-MIN_DRILL, PAD_GAP, EDGE_GAP, ORIGIN = 0.3, 0.6, 0.8, 30.0  # mm
+MIN_DRILL, PAD_GAP, EDGE_GAP, ORIGIN, MIN_TRACK = 0.3, 0.6, 0.8, 30.0, 0.15  # mm
 LOW_WEIGHT = {"GND": 0.05}  # nets that a pour handles
 
 
@@ -99,6 +99,7 @@ def place(parts: list[Part], W: float, H: float, rng: random.Random, iters: int 
 
 def build(design: dict, out: str) -> None:
     board = pcbnew.CreateEmptyBoard()
+    board.GetDesignSettings().m_TrackMinWidth = MM(MIN_TRACK)  # the router draws 0.15 mm tracks; JLC's minimum is 0.127
     nets = {}
     for n in sorted({n for c in design["components"] for n in c["pins"].values()}):
         item = pcbnew.NETINFO_ITEM(board, n)
@@ -127,7 +128,7 @@ def build(design: dict, out: str) -> None:
 
     area = sum((p.w + PAD_GAP) * (p.h + PAD_GAP) for p in parts)
     W = H = 0.0
-    scale, rng = 1.9, random.Random(1)
+    scale, rng = design.get("area_scale", 1.9), random.Random(1)
     for _ in range(8):  # grow the board until placement is overlap-free
         W = math.sqrt(area * scale * 1.15)
         H = area * scale / W
