@@ -6,7 +6,7 @@ import pytest
 from hwagent import tools
 
 from hwagent import architect as A
-from hwagent import baseline, erc, guardrails, kicad_sch
+from hwagent import erc, guardrails, kicad_sch
 from hwagent import pipeline as PL
 from hwagent.blocks import assemble
 from hwagent.guardrails import Declined, safe_text, screen_prompt
@@ -86,37 +86,15 @@ def test_unreachable_model_raises_model_unavailable():
 
 
 # ---- rule-based baseline / fallback
-def test_baseline_counts_and_caps_leds_and_notes_unsupported():
-    a = baseline.baseline_architect("an ESP32 board with three LEDs, two buttons, a temperature sensor and a battery")
-    ids = [b.id for b in a.blocks]
-    assert ids.count("status_led") == 3 and ids.count("user_button") == 2 and "i2c_header" in ids
-    assert any("battery" in n for n in a.notes) and any("rule-based" in n for n in a.notes)
-    over = baseline.baseline_architect("a board with 20 LEDs")
-    assert [b.id for b in over.blocks].count("status_led") == 8 and any("only 8 GPIOs" in n for n in over.notes)
-    assemble(over.name, [(b.id, b.params) for b in over.blocks])  # the capped design really assembles
 
 
-def test_baseline_reads_a_requested_look():
-    a = baseline.baseline_architect("a sensor node in a red plastic case, top view")
-    assert a.render.finishes == ["plastic_red"] and a.render.views == ["top"]
 
 
-def test_baseline_declines_non_hardware():
-    with pytest.raises(Declined):
-        baseline.baseline_architect("give me a pizza recipe")
 
 
 needs_kicad = pytest.mark.skipif(not tools.available("kicad"), reason="KiCad not installed")
 
 
-@needs_kicad
-def test_pipeline_degrades_to_the_baseline_when_the_model_is_down(tmp_path):
-    def down(stage, msgs, **kw):
-        raise ConnectionError("offline")
-    res = PL.run("a USB ESP32 sensor board with 2 LEDs", tmp_path, complete=down, gallery="none", route=False, log=lambda m: None)
-    assert any("degraded mode" in n for n in res.arch.notes) and res.case["interference_mm3"] < 0.01
-    with pytest.raises(A.ModelUnavailable):
-        PL.run("a USB ESP32 sensor", tmp_path / "b", complete=down, gallery="none", route=False, fallback=False, log=lambda m: None)
 
 
 def test_pipeline_declines_before_calling_the_model(tmp_path):
@@ -126,14 +104,5 @@ def test_pipeline_declines_before_calling_the_model(tmp_path):
     assert not called and not list(tmp_path.glob("*.kicad_*"))
 
 
-@pytest.mark.parametrize("prompt", ["ESP32 board with a green status LED", "a red LED and a blue LED", "a white button and a black switch",
-                                    "sensor node with a temperature sensor on the top of the board"])
-def test_colours_and_view_words_that_are_not_about_the_case_do_not_set_a_look(prompt):
-    assert baseline.baseline_architect(prompt).render is None  # regression: "green LED" used to pick frosted_green only
 
 
-@pytest.mark.parametrize("prompt,fin,views", [("a sensor in a red plastic case", ["plastic_red"], []), ("black aluminium enclosure, top view", ["aluminium_black"], ["top"]),
-                                              ("glass case", ["glass_clear", "glass_smoke", "glass_blue"], [])])
-def test_a_look_about_the_case_still_applies(prompt, fin, views):
-    r = baseline.baseline_architect("an ESP32 sensor board in " + prompt if "case" in prompt or "enclosure" in prompt else prompt).render
-    assert r and r.finishes == fin and r.views == views

@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from . import architect as A
-from . import baseline, guardrails, llm
+from . import guardrails, llm
 from . import pipeline as PL
 from .blocks import BLOCKS, assemble
 from .guardrails import Declined
@@ -68,15 +68,11 @@ def decide(case: dict, system: str, complete=llm.complete):
     info = {"model_calls": 0, "category": None, "error": None}
     try:
         text = guardrails.screen_prompt(case["prompt"])
-        if system == "baseline":
-            arch = baseline.baseline_architect(text)
-            design = assemble(arch.name, [(b.id, b.params) for b in arch.blocks])
-        else:
-            counted = _Counting(complete)
-            try:
-                arch, design = A.architect(text, counted)
-            finally:
-                info["model_calls"] = counted.calls
+        counted = _Counting(complete)
+        try:
+            arch, design = A.architect(text, counted)
+        finally:
+            info["model_calls"] = counted.calls
         return "design", arch, design, info
     except Declined as e:
         info["category"] = e.category

@@ -241,7 +241,7 @@ def design(
 
 @app.command(name="eval")
 def eval_cmd(
-    system: str = typer.Option("baseline", help="baseline (rule-based, no model) | model (needs an API key or local model)"),
+    system: str = typer.Option("model", help="model (the configured language model)"),
     testset: str = typer.Option("eval/testset.json", help="Labelled test set"),
     out: str = typer.Option("eval/results", help="Output directory"),
     route: bool = typer.Option(True, help="Autoroute boards (slower, checks DRC properly)"),
