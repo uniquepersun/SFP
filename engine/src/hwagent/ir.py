@@ -17,6 +17,7 @@ class Component(BaseModel):
 class Design(BaseModel):
     name: str
     components: list[Component]
+    aspect_ratio: float = Field(default=1.15, ge=0.65, le=1.8)
     power_nets: list[str] = Field(default_factory=list)  # nets driven from off-board (get PWR_FLAG)
 
     @model_validator(mode="after")

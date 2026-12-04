@@ -132,7 +132,7 @@ def build(design: dict, out: str) -> None:
     W = H = 0.0
     scale, rng = design.get("area_scale", 1.9), random.Random(1)
     for _ in range(8):  # grow the board until placement is overlap-free
-        W = math.sqrt(area * scale * 1.15)
+        W = math.sqrt(area * scale * design.get("aspect_ratio", 1.15))
         H = area * scale / W
         W = max(W, max(p.w for p in parts) + 12.0)  # routing lanes beside the widest part (the module)
         H = max(H, max(p.h for p in parts) + 4.0)

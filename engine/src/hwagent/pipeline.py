@@ -90,10 +90,10 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
             pcb.route(board)
         res.drc = pcb.run_drc(board)
         derrs = [v for v in res.drc if v["severity"] == "error" and (route or v["type"] != "unconnected_items")]  # unrouted is expected without routing
-        if not derrs or any(v["type"] != "unconnected_items" for v in derrs):
+        if not derrs or any(v["type"] not in {"unconnected_items", "track_width"} for v in derrs) or attempt == 2:
             break
         scale *= 1.35
-        log(f"    {len(derrs)} unrouted connection(s); retrying with a larger board")
+        log(f"    {len(derrs)} routing violation(s); retrying with a larger board")
     if derrs:
         raise PipelineError(f"DRC found {len(derrs)} error(s); first: {derrs[0]['type']}: {derrs[0]['description']}")
     if not auto and not confirm("PCB is DRC-clean. Continue to the enclosure?"):

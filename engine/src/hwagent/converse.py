@@ -3,6 +3,7 @@ import json
 import re
 
 from . import llm, tools
+from .blocks import catalog_text
 from .guardrails import screen_prompt
 
 MAX_ROUNDS = 2
@@ -11,8 +12,7 @@ Decide whether the user's request is specific enough to design. Reply with JSON 
 {"ready": true|false, "message": "one friendly sentence", "questions": [{"q": "short question", "options": ["2 to 4 short suggested answers"]}]}
 Use ready=false (and 1 to 3 questions) when the message is a greeting, vague, or lacks essentials: what the device should do, how it is powered,
 what it senses or shows (LEDs, buttons, I2C sensors), and any look they want for the case. Never ask what is already answered.
-Use ready=true when you can design it; then "message" is one sentence summarising the plan and "questions" is []. Power is always USB-C (never offer battery, mains or solar). Available hardware: ESP32-C3 boards with
-USB-C power, status LEDs, buttons and an I2C sensor header; any look: glass, frosted, aluminium or plastic in many colours."""
+Use ready=true when you can design it; then "message" is one sentence summarising the plan and "questions" is []. Power is always USB-C (never offer battery, mains or solar). Ask whether an external module is acceptable if the requested sensor or display requires one. Case finishes: glass, frosted, aluminium or plastic in many colours.""" + "\nAvailable hardware:\n" + catalog_text()
 
 
 def brief_from(history: list[dict]) -> str:

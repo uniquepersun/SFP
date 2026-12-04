@@ -18,7 +18,7 @@ def load_cases(path: Path) -> list[dict]:
 
 
 def signature(design) -> str:
-    return hashlib.sha1(json.dumps([c.model_dump() for c in design.components], sort_keys=True).encode()).hexdigest()[:12]
+    return hashlib.sha1(json.dumps(design.model_dump(exclude={"name"}), sort_keys=True).encode()).hexdigest()[:12]
 
 
 def _counts(arch) -> dict:
@@ -33,6 +33,8 @@ def judge(expect: dict, arch, schematic_text: str = "") -> dict:
     for k in ("leds", "buttons", "i2c"):
         if k in expect:
             checks[k] = c[k] == expect[k]
+    if "required_block" in expect:
+        checks["required_block"] = any(b.id == expect["required_block"] for b in arch.blocks)
     if "leds_min" in expect:
         checks["leds_min"] = c["leds"] >= expect["leds_min"]
     if "leds_max" in expect:

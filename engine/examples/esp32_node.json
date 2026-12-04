@@ -1,5 +1,6 @@
 {
   "name": "esp32_node",
+  "aspect_ratio": 1.15,
   "components": [
     {
       "ref": "J1",

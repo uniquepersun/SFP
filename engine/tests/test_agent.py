@@ -33,6 +33,18 @@ def test_architect_builds_a_design_from_a_valid_reply():
     assert {"LED1", "BTN1"} <= {n for c in design.components for n in c.pins.values()}
 
 
+@pytest.mark.parametrize(("shape", "ratio"), [("wide", 1.8), ("tall", 0.65)])
+def test_sensor_and_form_factor_reach_design_ir(shape, ratio):
+    blocks = GOOD["blocks"][:3] + [{"id": "user_button"}] * 6
+    blocks += [{"id": "board_temperature"}, {"id": "analog_sensor_header"}]
+    _, design = A.architect("sensor board", FakeLLM({**GOOD, "blocks": blocks, "form_factor": shape}))
+    assert design.aspect_ratio == ratio
+    mcu = next(c for c in design.components if c.symbol.startswith("RF_Module:"))
+    assert mcu.pins["15"] == "TEMP_ADC" and mcu.pins["17"] == "SENSOR_ADC"
+    assert any(c.symbol == "Device:Thermistor_NTC" for c in design.components)
+    assert any(c.value == "Analog sensor" and c.pins["3"] == "SENSOR_ADC" for c in design.components)
+
+
 def test_fenced_json_with_chatter_is_accepted():
     arch, _ = A.architect("x", FakeLLM("Sure! ```json\n" + json.dumps(GOOD) + "\n``` hope that helps"))
     assert arch.summary.startswith("USB ESP32")

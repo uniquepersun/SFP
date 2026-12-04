@@ -5,7 +5,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
 const swap = (fn) => (document.startViewTransition ? document.startViewTransition(fn) : fn()); // fluid state change where supported
-const EXAMPLES = ["A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header", "A WiFi doorbell with a push button and a status light", "A plant monitor with a soil-moisture sensor and an indicator LED", "A BLE beacon on a tiny board with a user button"];
+const EXAMPLES = ["A wide USB-C board that measures its own PCB temperature, with one status LED", "A WiFi doorbell with a push button and a status light", "A tall plant monitor for an external 3.3 V analog soil-moisture probe", "A BLE beacon on a tiny board with a user button"];
 let es = null, history = [], run = null, artifacts = {}, tab = "overview", stageEls = {}, costData = null, renders = [], filter = "all", arch = null;
 
 fetch("/api/state").then((r) => r.json()).then((s) => {
@@ -21,9 +21,11 @@ function addMsg(kind, html) { const m = el("div", "msg " + kind, html); $("#mess
 function typing() { return addMsg("agent", '<span class="loading loading-dots loading-sm"></span>'); }
 
 async function converse() {
+  const conversation = history;
   const t = typing();
   const r = await post("/api/clarify", { history }).catch((e) => ({ error: String(e) }));
   t.remove();
+  if (conversation !== history) return;
   if (r.declined) return addMsg("err", esc(r.declined));
   if (r.error) return addMsg("err", esc(r.error));
   if (r.message) addMsg("agent", esc(r.message));
@@ -40,8 +42,13 @@ async function converse() {
 }
 
 async function start(brief) {
+  const conversation = history;
   addMsg("agent", "Great. Building it now: you can watch each stage on the right.");
   const r = await post("/api/start", { brief, gallery: "quick" });
+  if (conversation !== history) {
+    if (r.run) await post("/api/cancel", { run: r.run }).catch(() => {});
+    return;
+  }
   if (r.error || r.declined) return addMsg("err", esc(r.error || r.declined));
   watch(r.run);
 }
@@ -71,7 +78,7 @@ function buildStages() {
 function handle(ev) {
   if (ev.kind === "stage") { const li = stageEls[ev.id]; if (!li) return; li.classList.toggle("on", ev.state === "start"); if (ev.state === "done") { li.classList.remove("on"); li.classList.add("ok"); li.querySelector(".dot").textContent = "✓ done"; li.querySelector(".bar i").style.width = "100%"; } else li.querySelector(".bar i").style.width = "8%"; if (ev.detail) li.querySelector("small").textContent = ev.detail; }
   else if (ev.kind === "progress" && ev.total) { const li = stageEls[ev.id]; if (li) { li.querySelector(".bar i").style.width = Math.min(98, 8 + 90 * ev.done / ev.total) + "%"; li.querySelector("small").textContent = `${ev.done} of ${ev.total} renders`; } }
-  else if (ev.kind === "architecture") { arch = ev; addMsg("agent", `<b>${esc(ev.summary)}</b><br><small>${ev.blocks.map(esc).join(" · ")}</small>`); showResults(); }
+  else if (ev.kind === "architecture") { arch = ev; addMsg("agent", `<b>${esc(ev.summary)}</b><br><small>${ev.blocks.map(esc).join(" · ")}</small>${(ev.notes || []).map(note => `<br>${esc(note)}`).join("")}`); showResults(); }
   else if (ev.kind === "artifact") { addArtifact(ev); }
   else if (ev.kind === "cost") { costData = ev.data; render(); }
   else if (ev.kind === "log") { const l = $("#log"); l.insertAdjacentHTML("beforeend", esc(ev.msg).replace(/^(\d\/\d)/, "<b>$1</b>") + "\n"); l.scrollTop = l.scrollHeight; }
@@ -114,4 +121,4 @@ function render() {
   body.append(el("div", "stat", `<div><b>${arch ? arch.blocks.length : "-"}</b><small>building blocks</small></div><div><b>${done}/7</b><small>stages complete</small></div><div><b>${renders.length}</b><small>renders so far</small></div><div><b>${costData ? "$" + costData.bom.per_board[1].toFixed(0) : "-"}</b><small>parts cost at 1</small></div>`));
   if (artifacts.pcb) body.append(el("div", "", "<br>"), img(artifacts.pcb.path, "dark"));
 }
-if (location.hash.startsWith("#run=")) { swap(() => { $("#hero").hidden = true; $("#work").hidden = false; }); fetch("/api/state").then((r) => r.json()).then((s) => { window.STAGES = s.stages; watch(location.hash.slice(5).split("&")[0]); const m = /tab=(\w+)/.exec(location.hash); if (m) { tab = m[1]; setTimeout(render, 3000); } }); }
+if (location.hash.startsWith("#run=")) { const initialHash = location.hash; swap(() => { $("#hero").hidden = true; $("#work").hidden = false; }); fetch("/api/state").then((r) => r.json()).then((s) => { if (location.hash !== initialHash) return; window.STAGES = s.stages; watch(initialHash.slice(5).split("&")[0]); const m = /tab=(\w+)/.exec(location.hash); if (m) { tab = m[1]; setTimeout(render, 3000); } }); }

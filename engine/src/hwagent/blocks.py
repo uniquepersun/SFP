@@ -25,6 +25,8 @@ class Ctx:
     gpio_pool: dict = field(default_factory=dict)  # gpio name -> pad number on the MCU
     gpio_used: list = field(default_factory=list)  # (gpio name, net)
 
+    analog_pads: list[str] = field(default_factory=list)
+
     def ref(self, prefix: str) -> str:
         self.counts[prefix] = self.counts.get(prefix, 0) + 1
         return f"{prefix}{self.counts[prefix]}"
@@ -70,6 +72,8 @@ def esp32c3_core(ctx: Ctx, v="3V3", gnd="GND") -> list[Component]:
                   pins={"1": v, "9": gnd, "19": gnd, "2": "EN", "8": "BOOT", "11": "ESP_RX", "12": "ESP_TX",
                         "3": "SDA", "4": "SCL", "16": "IO2", "7": "IO8"})
     ctx.mcu, ctx.gpio_pool = u, dict(ESP32C3_GPIO)
+    for pad in ctx.analog_pads:
+        del ctx.gpio_pool[pad]
     return [
         u,
         ctx.res("10k", v, "IO2"), ctx.res("10k", v, "IO8"),  # strapping pins: Espressif minimal-system pull-ups (verify vs datasheet)
@@ -87,6 +91,26 @@ def i2c_header(ctx: Ctx, v="3V3", gnd="GND") -> list[Component]:
     return [Component(ref=ctx.ref("J"), symbol="Connector:Conn_01x04_Pin", value="I2C sensor", footprint=FP_HDR.format(n=4),
                       pins={"1": v, "2": gnd, "3": "SDA", "4": "SCL"}),
             ctx.res("4.7k", v, "SDA"), ctx.res("4.7k", v, "SCL")]
+
+
+def sensor_input(ctx: Ctx, net: str) -> None:
+    if ctx.mcu is None:
+        raise ValueError("sensor input requires esp32c3_core first")
+    gpio = ctx.analog_pads.pop(0)
+    ctx.mcu.pins[ESP32C3_GPIO[gpio]] = net
+
+
+def board_temperature(ctx: Ctx) -> list[Component]:
+    sensor_input(ctx, "TEMP_ADC")
+    return [ctx.res("10k", "3V3", "TEMP_ADC"),
+            Component(ref=ctx.ref("TH"), symbol="Device:Thermistor_NTC", value="10k NTC",
+                      footprint=FP_R, pins={"1": "TEMP_ADC", "2": "GND"})]
+
+
+def analog_sensor_header(ctx: Ctx) -> list[Component]:
+    sensor_input(ctx, "SENSOR_ADC")
+    return [Component(ref=ctx.ref("J"), symbol="Connector:Conn_01x03_Pin", value="Analog sensor",
+                      footprint=FP_HDR.format(n=3), pins={"1": "3V3", "2": "GND", "3": "SENSOR_ADC"})]
 
 
 def status_led(ctx: Ctx, v="3V3", gnd="GND", label="LED") -> list[Component]:
@@ -127,6 +151,10 @@ BLOCKS: dict[str, Block] = {
                           "GPIOs (8 free). Needs 3V3. Include exactly one MCU block.", requires=("3V3",)),
     "i2c_header": Block(i2c_header, "4-pin I2C header (3V3, GND, SDA, SCL) with pull-ups, for any I2C sensor or display.",
                         requires=("3V3",)),
+    "board_temperature": Block(board_temperature, "Onboard 10k NTC divider for measuring PCB temperature with the MCU ADC.",
+                               requires=("3V3",)),
+    "analog_sensor_header": Block(analog_sensor_header, "3-pin header for an external 3.3 V analog sensor or soil probe. Requires an external module.",
+                                 requires=("3V3",)),
     "status_led": Block(status_led, "One LED on its own GPIO. Use once per LED wanted.", requires=("3V3",), unique=False,
                         params='{"label": "green"}', keys=("label",)),
     "user_button": Block(user_button, "One push button on its own GPIO with pull-up. Use once per button wanted.",
@@ -144,6 +172,8 @@ def assemble(name: str, items: list[tuple[str, dict]]) -> Design:
     if len(items) > MAX_BLOCKS:
         raise ValueError(f"{len(items)} blocks is over the limit of {MAX_BLOCKS}")
     ctx, comps, provided, power = Ctx(), [], set(), []
+    sensor_count = len({bid for bid, _ in items} & {"board_temperature", "analog_sensor_header"})
+    ctx.analog_pads = ["IO3", "IO1"][:sensor_count]
     seen: set[str] = set()
     for bid, params in items:
         if bid not in BLOCKS:

@@ -86,8 +86,7 @@ an email draft with a redacted report (no keys, user name, home path or prompt);
 
 ## Scope
 
-SFP currently designs ESP32-C3 products: USB-C power, a 3.3 V regulator, status LEDs, buttons and an I2C sensor header, in any case finish. Requests beyond that get the closest
-board with a clear note.
+SFP designs USB-C powered ESP32-C3 boards with LEDs, buttons, onboard PCB temperature sensing, and headers for I²C or 3.3 V analog modules. Ask for a wide or tall board to carry that shape through to the enclosure. When a required circuit is outside the catalog, the planner explains the missing capability. For a carrier board, specify which external module you intend to connect.
 
 ## License and credits
 

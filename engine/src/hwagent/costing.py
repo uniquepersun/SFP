@@ -22,7 +22,7 @@ def query_for(c) -> str:
     fp = c.footprint.split(":")[-1]
     m = re.search(r"(0201|0402|0603|0805|1206)", fp)
     pkg = m.group(1) if m else ""
-    kind = {"Device:R": "resistor", "Device:C": "capacitor", "Device:LED": "LED"}.get(c.symbol)
+    kind = {"Device:R": "resistor", "Device:C": "capacitor", "Device:LED": "LED", "Device:Thermistor_NTC": "thermistor"}.get(c.symbol)
     if kind:
         return " ".join(x for x in (c.value, pkg, kind) if x)
     if c.symbol.startswith("Switch:"):
