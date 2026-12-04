@@ -86,7 +86,7 @@ an email draft with a redacted report (no keys, user name, home path or prompt);
 
 ## Scope
 
-SFP designs USB-C powered ESP32-C3 boards with LEDs, buttons, onboard PCB temperature sensing, and headers for I²C or 3.3 V analog modules. Ask for a wide or tall board to carry that shape through to the enclosure. When a required circuit is outside the catalog, the planner explains the missing capability. For a carrier board, specify which external module you intend to connect.
+SFP designs USB-C powered ESP32-C3 boards and micro-USB carrier boards for the original Raspberry Pi Pico (RP2040) with LEDs, buttons, onboard PCB temperature sensing, and headers for I²C or 3.3 V analog modules. Describe the intended use and the model chooses the proportions, corner radius, lid detailing, finish, lighting and camera views. You can also specify any of these in the brief. When a required circuit is outside the catalog, the planner explains the missing capability. For a carrier board, specify which external module you intend to connect.
 
 ## License and credits
 

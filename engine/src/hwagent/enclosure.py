@@ -12,7 +12,7 @@ from . import cancel, tools
 
 # Body height above the board surface (mm), by footprint-name prefix. shortcut: estimates, not 3D-model heights;
 # replace with STEP model bounding boxes when the model library lands.
-HEIGHTS = [("PinHeader", 8.5), ("ESP32", 3.3), ("USB_C", 3.3), ("SOT-223", 1.8), ("SW_", 2.5),
+HEIGHTS = [("RaspberryPi_Pico", 5.0), ("PinHeader", 8.5), ("ESP32", 3.3), ("USB_C", 3.3), ("SOT-223", 1.8), ("SW_", 2.5),
            ("C_0805", 1.8), ("C_0603", 1.0), ("R_0603", 0.6), ("R_0805", 0.7)]
 DEFAULT_H = 2.0
 
@@ -55,7 +55,8 @@ def rbox(x0, y0, z0, x1, y1, z1, r: float) -> cq.Workplane:
     return box(x0, y0, z0, x1, y1, z1).edges("|Z").fillet(r)
 
 
-def build(geom: dict, design: Design, p: Params = Params()) -> dict:
+def build(geom: dict, design: Design, p: Params | None = None) -> dict:
+    p = p or Params(corner=design.corner_radius_mm)
     ox0, oy0, ox1, oy1 = geom["outline"]
     cx, cy = (ox0 + ox1) / 2, (oy0 + oy1) / 2
     bw, bh, bt = ox1 - ox0, oy1 - oy0, geom["thickness"]
@@ -80,6 +81,8 @@ def build(geom: dict, design: Design, p: Params = Params()) -> dict:
         w_open, h_open = 1.0, 0.8  # opening margin around the connector body
         if e in ("top", "bottom"):
             xc, wd = (x0 + x1) / 2, abs(x1 - x0) + w_open
+            if q["fp"] == "RaspberryPi_Pico_Common_SMD":
+                wd = 10.0  # clearance around the centred micro-USB receptacle
             y = hy if e == "top" else -hy
             cuts.append(box(xc - wd / 2, y - p.wall - 0.5, z_top - 0.2, xc + wd / 2, y + p.wall + 0.5, z_top + h + h_open))
         else:
@@ -110,6 +113,12 @@ def build(geom: dict, design: Design, p: Params = Params()) -> dict:
     # --- lid: shell from z_split up to the tallest part + 1 mm, with an inner lip and pegs pressing on the board
     z_lid_top = z_top + tall + 1.0 + p.wall
     lid = rbox(-ow, -oh, z_split, ow, oh, z_lid_top, p.corner).faces(">Z").edges().fillet(p.edge_round).cut(box(-hx, -hy, z_split - 1, hx, hy, z_lid_top - p.wall))
+    if design.lid_detail == "perimeter_groove":
+        # Recess the ring 0.35 mm into the lid, inside the rounded outer edge.
+        gx, gy = ow - 3.0, oh - 3.0
+        outer = rbox(-gx, -gy, z_lid_top - 0.35, gx, gy, z_lid_top + 1, p.corner)
+        inner = rbox(-gx + 0.8, -gy + 0.8, z_lid_top - 1, gx - 0.8, gy - 0.8, z_lid_top + 2, p.corner - 0.8)
+        lid = lid.cut(outer.cut(inner))
     lid = lid.union(ring(half - p.fit, z_split - p.lip, z_split))
     for c in cuts:
         lid = lid.cut(c)  # the lip must not block the connector opening

@@ -1,5 +1,7 @@
 {
   "name": "esp32_node",
+  "lid_detail": "plain",
+  "corner_radius_mm": 2.0,
   "aspect_ratio": 1.15,
   "components": [
     {

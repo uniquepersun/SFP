@@ -46,9 +46,3 @@ def test_family_name_expands_to_every_colour():
     assert got[:3] == ["frosted_white", "frosted_smoke", "frosted_green"]
     assert "glass_clear" in got and "aluminium_black" in got and len(got) == len(set(got))
     assert render.expand_finishes(["nonsense"]) == ["nonsense"]  # unknown names still reach validation
-
-
-def test_material_without_colour_renders_every_colour():
-    from hwagent import render
-    assert render.widen_to_families(["frosted_white", "frosted_smoke"], "frosted enclosure") == ["frosted_white", "frosted_smoke", "frosted_green"]
-    assert render.widen_to_families(["plastic_red"], "a red plastic case") == ["plastic_red"]

@@ -13,7 +13,7 @@ from hwagent import render as R
 GOOD = {"name": "Desk Sensor!", "summary": "USB ESP32 sensor with a status LED and a button",
         "blocks": [{"id": "usb_c_power"}, {"id": "ldo_3v3"}, {"id": "esp32c3_core"}, {"id": "i2c_header"},
                    {"id": "status_led", "params": {"label": "green"}}, {"id": "user_button"}],
-        "render": None, "notes": ["no battery support"]}
+        "render": {"finishes": ["frosted_green"], "views": ["hero"]}, "notes": ["no battery support"]}
 
 
 class FakeLLM:
@@ -66,7 +66,7 @@ def test_missing_dependency_is_fed_back():
 
 
 def test_omitted_named_material_goes_back_to_model():
-    llm = FakeLLM(GOOD, {**GOOD, "render": {"finishes": ["plastic_white"]}})
+    llm = FakeLLM({**GOOD, "render": None}, {**GOOD, "render": {"finishes": ["plastic_white"]}})
     arch, _ = A.architect("white plastic enclosure", llm)
     assert arch.render.finishes == ["plastic_white"]
     assert "selected no finish" in llm.calls[1][1][-1]
@@ -105,8 +105,7 @@ def test_pipeline_runs_every_stage_and_writes_a_report(tmp_path, monkeypatch):
     assert (tmp_path / "desk_sensor_base.step").exists() and res.case["interference_mm3"] < 0.01
     report = (tmp_path / "report.md").read_text()
     assert "status_led" in report and "no battery support" in report and "Known limits" in report
-    # nothing asked for a look -> the full default gallery: every finish, every angle
-    assert seen["views"] == R.GALLERY_VIEWS and seen.get("variants") is None and seen["quality"] == "preview"
+    assert seen["views"] == ["hero"] and list(seen["variants"]) == ["frosted_green"] and seen["quality"] == "preview"
 
 
 @needs_kicad

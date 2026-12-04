@@ -5,7 +5,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
 const swap = (fn) => (document.startViewTransition ? document.startViewTransition(fn) : fn()); // fluid state change where supported
-const EXAMPLES = ["A wide USB-C board that measures its own PCB temperature, with one status LED", "A WiFi doorbell with a push button and a status light", "A tall plant monitor for an external 3.3 V analog soil-moisture probe", "A BLE beacon on a tiny board with a user button"];
+const EXAMPLES = ["A wide USB-C board that measures its own PCB temperature, with one status LED", "A WiFi doorbell with a push button and a status light", "A tall plant monitor for an external 3.3 V analog soil-moisture probe", "A Raspberry Pi Pico desktop shortcut button. Choose the shape, finish and lighting."];
 let es = null, history = [], run = null, artifacts = {}, tab = "overview", stageEls = {}, costData = null, renders = [], filter = "all", arch = null;
 
 fetch("/api/state").then((r) => r.json()).then((s) => {

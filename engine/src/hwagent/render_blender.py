@@ -136,9 +136,11 @@ def main():
     base = bpy.context.selected_objects[0]
     bpy.ops.wm.stl_import(filepath=P["lid"])
     lid = bpy.context.selected_objects[0]
-    for o in (base, lid):
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.shade_smooth()
+    # CAD tessellation includes long coplanar triangles across the lid. Preserve
+    # their face normals so side walls cannot bend reflections across the top.
+    for shell in (base, lid):
+        for face in shell.data.polygons:
+            face.use_smooth = False
 
     bpy.ops.import_scene.gltf(filepath=P["glb"])
     for o in bpy.context.scene.objects:

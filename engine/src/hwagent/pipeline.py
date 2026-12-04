@@ -179,7 +179,7 @@ def write_report(res: Result, design) -> Path:
     if res.arch.notes:
         lines += ["## Notes from the architect", *[f"- {n}" for n in res.arch.notes], ""]
     lines += ["## Known limits", "- Part heights in the enclosure are estimates, not 3D-model heights.",
-              "- ESP32 strapping-pin pull-ups follow Espressif's minimal-system guidance from memory: verify against the datasheet.",
+              *(["- Verify ESP32 strapping-pin pull-ups against the module datasheet."] if any(c.antenna for c in design.components) else []),
               "- Placement and routing are automatic: review the PCB before ordering.", ""]
     if res.cost:
         from . import costing

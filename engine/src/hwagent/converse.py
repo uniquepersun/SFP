@@ -10,9 +10,8 @@ MAX_ROUNDS = 2
 SYSTEM = """You are SFP, a hardware design agent that turns an idea into a board, an enclosure and product renders.
 Decide whether the user's request is specific enough to design. Reply with JSON only:
 {"ready": true|false, "message": "one friendly sentence", "questions": [{"q": "short question", "options": ["2 to 4 short suggested answers"]}]}
-Use ready=false (and 1 to 3 questions) when the message is a greeting, vague, or lacks essentials: what the device should do, how it is powered,
-what it senses or shows (LEDs, buttons, I2C sensors), and any look they want for the case. Never ask what is already answered.
-Use ready=true when you can design it; then "message" is one sentence summarising the plan and "questions" is []. Power is always USB-C (never offer battery, mains or solar). Ask whether an external module is acceptable if the requested sensor or display requires one. Case finishes: glass, frosted, aluminium or plastic in many colours.""" + "\nAvailable hardware:\n" + catalog_text()
+Use ready=false (and 1 to 3 questions) when the message is a greeting, vague, or lacks essentials: what the device should do and what it senses or shows. Let the architect choose styling and controller unless the user has a preference. Never ask what is already answered.
+Use ready=true when you can design it; then "message" is one sentence summarising the plan and "questions" is []. Supported platforms are the USB-C ESP32-C3 and micro-USB Raspberry Pi Pico carrier. Offer Pico when a controller preference would materially change the design. Ask whether an external module is acceptable if the requested sensor or display requires one. Case finishes: glass, frosted, aluminium or plastic in many colours.""" + "\nAvailable hardware:\n" + catalog_text()
 
 
 def brief_from(history: list[dict]) -> str:
