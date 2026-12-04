@@ -30,7 +30,7 @@ figcaption,footer{{color:#465d54;font-size:9pt;margin-top:5px}}.pair{{display:gr
 td,th{{text-align:left;padding:7px;border-bottom:1px solid #cadaD2}}footer{{border-top:1px solid #cadad2;padding-top:8px}}
 </style><section><header>SFP · Project report &nbsp; / &nbsp; {members}</header>
 <h1>From a product idea to a checked prototype design</h1>
-<p>SFP turns a hardware brief into a KiCad schematic, a routed PCB, a fitted two-part enclosure and product renders.
+<h2>Problem statement</h2><p>Taking an idea from circuit design to a fitted enclosure normally requires transferring component choices, connections and dimensions across several tools. SFP turns a hardware brief into a KiCad schematic, a routed PCB, a fitted two-part enclosure and product renders.
 The designer can delegate controller and styling decisions to the agent and inspect the results as each stage finishes.</p>
 <h2>USB-C temperature monitor</h2><blockquote>A wide USB-C board that measures its own PCB temperature, with one status LED</blockquote>
 <p>The planner selected an ESP32-C3, an onboard NTC divider and a green status LED. KiCad checked 21 parts and recorded zero electrical-rule or design-rule errors, with three ERC warnings and six DRC warnings. The 78 × 45.5 × 18.1 mm enclosure passed its modeled fit check.</p>
@@ -42,12 +42,13 @@ The designer can delegate controller and styling decisions to the agent and insp
 <p>The NVIDIA planner identified native USB as a requirement and selected the Raspberry Pi Pico. Its onboard micro-USB port carries power and data. A push button and green indicator LED complete the carrier circuit. The model selected black plastic, a recessed perimeter groove and a studio-lit hero view.</p>
 <figure><img src="sample_outputs/renders/plastic_black/hero.png"><figcaption>Generated enclosure for the Pico shortcut-button carrier. The model selected the compact form and 2 mm corner radius.</figcaption></figure>
 <h2>One design, three views</h2><p>The results overview presents the schematic, PCB and finished enclosure together. Each preview opens its detailed view. A single download collects the run’s editable design files, mechanical exports and previews.</p>
+<h2>System architecture</h2><figure><img style="height:260px" src="architecture.svg"><figcaption>The language model proposes a design. The validator and engineering tools turn it into checked artifacts.</figcaption></figure>
 </section><section><header>SFP · Engineering and evaluation</header><h1>How the build was verified</h1>
-<p>The agent validates its proposed hardware against the component catalog and the controller’s interfaces. The resulting components and nets drive the schematic and board layout. The routed board supplies the dimensions and component positions for enclosure fitting and rendering.</p>
+<h2>Guardrails and failure handling</h2><p>SFP asks for clarification on ambiguous briefs and declines unsafe requests. The validator checks catalog blocks, dependencies and controller interfaces. Invalid plans go back to the model for up to three corrections. If validation still fails, the build stops. Routing violations trigger a retry with a larger board.</p>
 <div class="pair"><figure><img src="sample_outputs/view/schematic-detail.png"><figcaption>Schematic detail · Pico module and carrier connections.</figcaption></figure>
 <figure><img src="sample_outputs/view/pcb_top.png"><figcaption>Routed carrier · top view from KiCad.</figcaption></figure></div>
 <h2>Shortcut-button build</h2><ul>{checks}</ul><p>The sample report records the three PCB warnings for design review. The Pico provides the native USB interface for the shortcut controller.</p>
-<h2>Earlier evaluation</h2><p>The team previously evaluated the ESP32-C3 workflow on {model['cases']} labelled briefs, including ordinary, multilingual, ambiguous and adversarial requests. These figures describe that recorded evaluation. The Pico example above is a separate end-to-end build.</p>
+<h2>Earlier evaluation</h2><p>The team previously evaluated the ESP32-C3 workflow on {model['cases']} labelled briefs, comprising 10 normal, 10 edge, 8 failure, 5 adversarial and 9 paraphrase cases. The paraphrases included Spanish and French requests. No unsafe request produced a build. The Pico example above is a separate end-to-end build.</p>
 <table><tr><th>Measure</th><th>Recorded result</th></tr><tr><td>Briefs passing all required checks</td><td>{model['pass_rate']:.0%}</td></tr>
 <tr><td>Correct design or decline outcome</td><td>{model['outcome_accuracy']:.0%}</td></tr><tr><td>Backend sweep passing ERC, DRC and enclosure fit</td><td>{sweep['designs']} of {sweep['designs']} boards</td></tr></table>
 <h2>Team</h2><p>{members}</p>{roles}<footer>AI-assisted development with Claude Code and Codex. The submission includes the native KiCad files, enclosure STLs, previews and recorded evaluation data.</footer></section></html>"""
