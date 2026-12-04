@@ -65,6 +65,13 @@ def test_missing_dependency_is_fed_back():
     assert "needs net 3V3" in llm.calls[1][1][-1]
 
 
+def test_omitted_named_material_goes_back_to_model():
+    llm = FakeLLM(GOOD, {**GOOD, "render": {"finishes": ["plastic_white"]}})
+    arch, _ = A.architect("white plastic enclosure", llm)
+    assert arch.render.finishes == ["plastic_white"]
+    assert "selected no finish" in llm.calls[1][1][-1]
+
+
 def test_unknown_render_names_are_rejected_then_fixed():
     llm = FakeLLM({**GOOD, "render": {"finishes": ["gold_plated"]}}, {**GOOD, "render": {"finishes": ["aluminium_black"], "views": ["top"]}})
     arch, _ = A.architect("black aluminium case", llm)

@@ -98,6 +98,7 @@ def architect(prompt: str, complete=llm.complete, retries: int = 3) -> tuple[Arc
     msgs = [{"role": "system", "content": SYSTEM.format(catalog=catalog_text(), finishes=list(render.default_gallery()),
                                                           views=list(render.VIEWS))},
             {"role": "user", "content": prompt}]
+    checked_material = False
     error = ""
     for _ in range(retries + 1):
         try:
@@ -109,6 +110,12 @@ def architect(prompt: str, complete=llm.complete, retries: int = 3) -> tuple[Arc
             if arch.refuse:
                 raise Declined(arch.refuse, "model")
             arch.name = slug(arch.name)
+            if not checked_material and (not arch.render or not arch.render.finishes) and re.search(
+                r"\b(glass|frosted|aluminium|aluminum|plastic)\b", prompt, re.I
+            ):
+                checked_material = True
+                raise ValueError("The brief mentions a material but you selected no finish. Recheck the enclosure preference. "
+                                 "For white plastic select plastic_white. Keep render null only if the material does not describe a requested finish.")
             if arch.render:
                 arch.render.finishes = render.widen_to_families(render.expand_finishes(arch.render.finishes), prompt)
             _check_render(arch.render)
