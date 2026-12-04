@@ -23,6 +23,8 @@ stage.mkdir(parents=True)
 # source: tracked files only (so .env, build outputs and caches can never be included)
 files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
 for f in files:
+    if f == "HANDOFF.md":  # internal notes for the next engineer, not part of the submission
+        continue
     if f.startswith(("engine/eval/results_v1/",)) and f.endswith("_builds"):
         continue
     dst = stage / "source" / f
