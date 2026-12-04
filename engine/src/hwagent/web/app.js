@@ -55,10 +55,10 @@ function watch(id) {
 }
 function buildStages() {
   const ol = $("#stages"); ol.innerHTML = ""; stageEls = {};
-  (window.STAGES || []).forEach(([id, title], i) => { const li = el("li", "stage", `<span class="dot">${i + 1}</span><div><b>${esc(title)}</b><small></small><div class="bar"><i></i></div></div>`); li.style.animationDelay = i * 60 + "ms"; ol.append(li); stageEls[id] = li; });
+  (window.STAGES || []).forEach(([id, title], i) => { const li = el("li", "stage", `<span class="dot">${String(i + 1).padStart(2, "0")}/07</span><div><b>${esc(title)}</b><small></small><div class="bar"><i></i></div></div>`); li.style.animationDelay = i * 60 + "ms"; ol.append(li); stageEls[id] = li; });
 }
 function handle(ev) {
-  if (ev.kind === "stage") { const li = stageEls[ev.id]; if (!li) return; li.classList.toggle("on", ev.state === "start"); if (ev.state === "done") { li.classList.remove("on"); li.classList.add("ok"); li.querySelector(".dot").textContent = "✓"; li.querySelector(".bar i").style.width = "100%"; } else li.querySelector(".bar i").style.width = "8%"; if (ev.detail) li.querySelector("small").textContent = ev.detail; }
+  if (ev.kind === "stage") { const li = stageEls[ev.id]; if (!li) return; li.classList.toggle("on", ev.state === "start"); if (ev.state === "done") { li.classList.remove("on"); li.classList.add("ok"); li.querySelector(".dot").textContent = "✓ done"; li.querySelector(".bar i").style.width = "100%"; } else li.querySelector(".bar i").style.width = "8%"; if (ev.detail) li.querySelector("small").textContent = ev.detail; }
   else if (ev.kind === "progress" && ev.total) { const li = stageEls[ev.id]; if (li) { li.querySelector(".bar i").style.width = Math.min(98, 8 + 90 * ev.done / ev.total) + "%"; li.querySelector("small").textContent = `${ev.done} of ${ev.total} renders`; } }
   else if (ev.kind === "architecture") { arch = ev; addMsg("agent", `<b>${esc(ev.summary)}</b><br><small>${ev.blocks.map(esc).join(" · ")}</small>`); showResults(); }
   else if (ev.kind === "artifact") { addArtifact(ev); }

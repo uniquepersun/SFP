@@ -6,22 +6,24 @@
 <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 <script type="module" src="https://unpkg.com/@google/model-viewer@3/dist/model-viewer.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
-<div class="glow" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>
+<div class="crt" aria-hidden="true"></div>
 <header class="top">
-  <a class="mark" href="/">SFP</a>
+  <a class="mark" href="/"><span class="lights"><i></i><i></i><i></i></span>sfp <span class="path">~/Documents/GitHub/supp</span></a>
   <span id="status" class="badge badge-soft badge-neutral">checking…</span>
 </header>
 
 <main id="hero" class="hero-wrap">
-  <p class="eyebrow">Idea to hardware</p>
-  <h1 class="display">What shall<br>we <em>build</em>?</h1>
+  <p class="eyebrow">$ sfp design</p>
+  <h1 class="display">What shall<br>we <em>build</em>?<span class="cur" aria-hidden="true"></span></h1>
   <p class="lede">Describe a product. SFP asks what it needs, designs the circuit, lays out the board, builds the enclosure and renders it in glass, frosted, aluminium and plastic.</p>
   <form id="ask" class="ask">
     <textarea id="prompt" rows="2" placeholder="A USB-powered desk sensor with a status LED, a button and a temperature sensor…" aria-label="Describe your product"></textarea>
-    <button class="btn btn-primary btn-lg" type="submit">Start <span aria-hidden="true">→</span></button>
+    <span class="ps" aria-hidden="true">❯</span>
+    <button class="btn btn-primary" type="submit">run ↵</button>
   </form>
   <div class="chips" id="examples"></div>
   <ul class="strip" aria-label="What SFP produces"><li>Questions first</li><li>Schematic + ERC</li><li>Routed PCB + DRC</li><li>Fitted enclosure</li><li>Glass · Frosted · Aluminium · Plastic</li><li>Live 3D</li><li>Parts cost</li></ul>
