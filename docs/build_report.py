@@ -1,4 +1,4 @@
-"""Build the two-page project report from the submitted run and archived evaluation."""
+"""Build the project report from the submitted builds and archived evaluation."""
 import html
 import json
 import subprocess
@@ -32,6 +32,11 @@ td,th{{text-align:left;padding:7px;border-bottom:1px solid #cadaD2}}footer{{bord
 <h1>From a product idea to a checked prototype design</h1>
 <p>SFP turns a hardware brief into a KiCad schematic, a routed PCB, a fitted two-part enclosure and product renders.
 The designer can delegate controller and styling decisions to the agent and inspect the results as each stage finishes.</p>
+<h2>USB-C temperature monitor</h2><blockquote>A wide USB-C board that measures its own PCB temperature, with one status LED</blockquote>
+<p>The planner selected an ESP32-C3, an onboard NTC divider and a green status LED. KiCad checked 21 parts and recorded zero electrical-rule or design-rule errors, with three ERC warnings and six DRC warnings. The 78 × 45.5 × 18.1 mm enclosure passed its modeled fit check.</p>
+<figure><img src="screenshots/hero.jpg"><figcaption>Black aluminium enclosure with an accessible USB-C port.</figcaption></figure>
+<div class="pair"><figure><img src="screenshots/board.jpg"><figcaption>Interactive board view in SFP.</figcaption></figure><figure><img src="screenshots/gallery.jpg"><figcaption>Three views of the generated enclosure.</figcaption></figure></div>
+<p>The submission includes this board’s native KiCad design, GLB preview, STEP solids and printable STL meshes.</p></section><section><header>SFP · Project report</header><h1>Raspberry Pi Pico shortcut button</h1>
 <h2>The brief</h2><blockquote>{prompt}</blockquote>
 <h2>The agent’s decisions</h2>
 <p>The NVIDIA planner identified native USB as a requirement and selected the Raspberry Pi Pico. Its onboard micro-USB port carries power and data. A push button and green indicator LED complete the carrier circuit. The model selected black plastic, a recessed perimeter groove and a studio-lit hero view.</p>
@@ -45,12 +50,7 @@ The designer can delegate controller and styling decisions to the agent and insp
 <h2>Earlier evaluation</h2><p>The team previously evaluated the ESP32-C3 workflow on {model['cases']} labelled briefs, including ordinary, multilingual, ambiguous and adversarial requests. These figures describe that recorded evaluation. The Pico example above is a separate end-to-end build.</p>
 <table><tr><th>Measure</th><th>Recorded result</th></tr><tr><td>Briefs passing all required checks</td><td>{model['pass_rate']:.0%}</td></tr>
 <tr><td>Correct design or decline outcome</td><td>{model['outcome_accuracy']:.0%}</td></tr><tr><td>Backend sweep passing ERC, DRC and enclosure fit</td><td>{sweep['designs']} of {sweep['designs']} boards</td></tr></table>
-<h2>Team</h2><p>{members}</p>{roles}<footer>AI-assisted development with Claude Code and Codex. The submission includes the native KiCad files, enclosure STLs, previews and recorded evaluation data.</footer></section><section><header>SFP · Temperature monitor</header><h1>A second brief, a different board</h1>
-<blockquote>A wide USB-C board that measures its own PCB temperature, with one status LED</blockquote>
-<p>The planner selected an ESP32-C3, an onboard NTC divider and a green status LED. KiCad checked 21 parts and recorded zero electrical-rule or design-rule errors, with three ERC warnings and six DRC warnings. The 78 × 45.5 × 18.1 mm enclosure passed its modeled fit check.</p>
-<figure><img src="screenshots/hero.jpg"><figcaption>Black aluminium enclosure with an accessible USB-C port.</figcaption></figure>
-<div class="pair"><figure><img src="screenshots/board.jpg"><figcaption>Interactive board view in SFP.</figcaption></figure><figure><img src="screenshots/gallery.jpg"><figcaption>Three views of the generated enclosure.</figcaption></figure></div>
-<p>The submission includes this board’s native KiCad design, GLB preview, STEP solids and printable STL meshes.</p></section></html>"""
+<h2>Team</h2><p>{members}</p>{roles}<footer>AI-assisted development with Claude Code and Codex. The submission includes the native KiCad files, enclosure STLs, previews and recorded evaluation data.</footer></section></html>"""
 (DOCS / "report.html").write_text(document)
 chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 with tempfile.TemporaryDirectory() as work:

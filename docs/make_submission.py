@@ -24,9 +24,8 @@ if not list(sample.glob("renders/*/*.png")):
     sys.exit("Missing sample render")
 tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
 video_extensions = {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}
-files = {f: ROOT / f for f in tracked if f and f not in {"README.md", "HANDOFF.md"}
+files = {f: ROOT / f for f in tracked if f and f != "HANDOFF.md"
          and Path(f).suffix.lower() not in video_extensions}
-submission = (DOCS / "SUBMISSION.md").read_text().replace("](./", "](docs/").replace("](../", "](")
 secret = re.compile(rb"(sk-[A-Za-z0-9]{16,}|gsk_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_\-]{20,}|nvapi-[A-Za-z0-9_\-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY)")
 with tempfile.TemporaryDirectory(dir=ROOT) as temp:
     archive = Path(temp) / f"{name}.zip"
@@ -40,7 +39,6 @@ with tempfile.TemporaryDirectory(dir=ROOT) as temp:
                     sys.exit(f"Possible secret in {dest}")
             info = zipfile.ZipInfo.from_file(path, f"{name}/{dest}")
             z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-        z.writestr(f"{name}/README.md", submission)
     with zipfile.ZipFile(archive) as z:
         if z.testzip():
             sys.exit("ZIP integrity check failed")
