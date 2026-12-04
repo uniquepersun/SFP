@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import config, converse, pipeline, tools
+from . import cancel, config, converse, pipeline, tools
 from .guardrails import Declined
 
 STATIC = Path(__file__).parent / "web"
@@ -23,6 +23,7 @@ class Run:
     def __init__(self, rid: str, out: Path):
         self.id, self.out, self.events, self.done = rid, out, [], False
         self.cv = threading.Condition()
+        self.token = cancel.Token()
 
     def emit(self, kind: str, /, **d) -> None:
         ev = {"kind": kind, "t": round(time.time(), 2), **d}
@@ -35,10 +36,14 @@ class Run:
             pass
 
     def work(self, brief: str, gallery: str) -> None:
+        cancel.bind(self.token)
         try:
             self.emit("stage", id="architecture", state="start")
             arch, design = pipeline.plan(brief, log=lambda m: self.emit("log", msg=m))
+            cancel.check()
             pipeline.build(arch, design, self.out, auto=True, gallery=gallery, route=True, log=lambda m: self.emit("log", msg=m), cost=True, emit=self.emit)
+        except cancel.Cancelled:
+            self.emit("cancelled")
         except Declined as e:
             self.emit("error", message=e.reason)
         except tools.SetupError as e:
@@ -140,6 +145,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/clarify":
                 return self._json(converse.clarify(body.get("history") or []))
+            if path == "/api/cancel":
+                run = RUNS.get(str(body.get("run", "")))
+                if not run or run.done:
+                    return self._json({"cancelled": False})
+                run.token.cancel()
+                return self._json({"cancelled": True})
             if path == "/api/start":
                 rid = time.strftime("%H%M%S-") + uuid.uuid4().hex[:4]
                 out = ROOT / rid

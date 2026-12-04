@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import tools
+from . import cancel, tools
 from .ir import Design
 
 
@@ -14,7 +14,7 @@ def build_pcb(design: Design, path: Path, area_scale: float = 1.9) -> Path:
         f.write(json.dumps({**design.model_dump(), "area_scale": area_scale}))  # extra room for dense boards on retry
         f.flush()
         try:
-            r = subprocess.run([tools.kicad_python(), str(Path(__file__).with_name("pcb_build.py")), f.name, str(path)],
+            r = cancel.run([tools.kicad_python(), str(Path(__file__).with_name("pcb_build.py")), f.name, str(path)],
                                capture_output=True, text=True, timeout=300, env={**os.environ, "HW_FP_LIB": str(tools.kicad_footprints())})
         except subprocess.TimeoutExpired:
             raise RuntimeError("PCB build timed out after 300 s")
@@ -28,7 +28,7 @@ def run_drc(pcb: Path) -> list[dict]:
     with tempfile.TemporaryDirectory() as d:
         rep = Path(d) / "drc.json"
         try:
-            r = subprocess.run([tools.kicad_cli(), "pcb", "drc", "--format", "json", "--severity-all", "--refill-zones", "--save-board", "-o", str(rep), str(pcb)],
+            r = cancel.run([tools.kicad_cli(), "pcb", "drc", "--format", "json", "--severity-all", "--refill-zones", "--save-board", "-o", str(rep), str(pcb)],
                                capture_output=True, text=True, timeout=300)
         except subprocess.TimeoutExpired:
             raise RuntimeError("kicad-cli drc timed out after 300 s")
@@ -48,7 +48,7 @@ def route(pcb: Path, passes: int = 20, timeout: int = 300, attempts: int = 3) ->
     java = [tools.java(), "-Djava.awt.headless=true", "-jar", str(jar), "-de", str(dsn), "-do", str(ses), "-mp", str(passes)]
 
     def sh(cmd, label):
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = cancel.run(cmd, capture_output=True, text=True, timeout=timeout)
         if r.returncode:
             raise RuntimeError(f"{label} failed: {(r.stderr or r.stdout)[-400:]}")
 

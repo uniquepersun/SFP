@@ -84,3 +84,5 @@ table.cost{width:100%;border-collapse:collapse;font-size:.82rem}.cost th,.cost t
 ::view-transition-old(hero){animation:out .4s var(--ease) both}::view-transition-new(root){animation:in .5s var(--ease) both}
 @keyframes out{to{opacity:0;transform:translateY(-16px)}}@keyframes in{from{opacity:0;transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){body{animation:none}.crt::after{display:none}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.cur{animation:none!important}.tile{animation:none!important}}
+
+.cancel{float:right;margin:-2.2rem 0 0;background:transparent;border:1px solid var(--pk);color:var(--pk);font:inherit;font-size:.78rem;padding:.3rem .8rem;border-radius:.4rem;cursor:pointer;transition:background .2s,box-shadow .2s}.cancel:hover{background:#ffb34720;box-shadow:0 0 18px -4px var(--pk)}.cancel:disabled{opacity:.5;cursor:wait}

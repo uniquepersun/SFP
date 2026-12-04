@@ -2,12 +2,14 @@
 import subprocess
 from pathlib import Path
 
-from . import tools
+from . import cancel, tools
 
 
 def _cli(args: list, timeout: int = 120) -> bool:
     try:
-        return subprocess.run([tools.kicad_cli(), *args], capture_output=True, timeout=timeout).returncode == 0
+        return cancel.run([tools.kicad_cli(), *args], capture_output=True, timeout=timeout).returncode == 0
+    except cancel.Cancelled:
+        raise
     except Exception:
         return False
 

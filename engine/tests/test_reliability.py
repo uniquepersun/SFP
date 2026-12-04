@@ -34,7 +34,7 @@ def test_router_crash_is_retried_and_runs_headless(tmp_path, monkeypatch, jar):
     board = tmp_path / "b.kicad_pcb"
     run, state = _fake_run(2, board.with_suffix(".ses"))
     seen = []
-    monkeypatch.setattr(pcb.subprocess, "run", lambda cmd, **kw: (seen.append(cmd), run(cmd, **kw))[1])
+    monkeypatch.setattr(pcb.cancel, "run", lambda cmd, **kw: (seen.append(cmd), run(cmd, **kw))[1])
     pcb.route(board)
     assert state["java"] == 3  # two crashes, then success
     assert all("-Djava.awt.headless=true" in c for c in seen if c[0] == "java")
@@ -43,7 +43,7 @@ def test_router_crash_is_retried_and_runs_headless(tmp_path, monkeypatch, jar):
 def test_router_gives_up_with_a_clear_error_after_all_attempts(tmp_path, monkeypatch, jar):
     board = tmp_path / "b.kicad_pcb"
     run, state = _fake_run(99, board.with_suffix(".ses"))
-    monkeypatch.setattr(pcb.subprocess, "run", run)
+    monkeypatch.setattr(pcb.cancel, "run", run)
     with pytest.raises(RuntimeError, match="failed 3 times.*jc_msgSend"):
         pcb.route(board)
     assert state["java"] == 3

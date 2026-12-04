@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import tools
+from . import cancel, tools
 
 
 def run_erc(sch: Path, timeout: int = 180) -> list[dict]:
@@ -11,7 +11,7 @@ def run_erc(sch: Path, timeout: int = 180) -> list[dict]:
     with tempfile.TemporaryDirectory() as d:
         rep = Path(d) / "erc.json"
         try:
-            r = subprocess.run([tools.kicad_cli(), "sch", "erc", "--format", "json", "--severity-all", "-o", str(rep), str(sch)],
+            r = cancel.run([tools.kicad_cli(), "sch", "erc", "--format", "json", "--severity-all", "-o", str(rep), str(sch)],
                                capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             raise RuntimeError(f"kicad-cli erc timed out after {timeout}s")

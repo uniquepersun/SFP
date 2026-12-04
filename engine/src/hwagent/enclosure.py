@@ -8,7 +8,7 @@ from pathlib import Path
 import cadquery as cq
 
 from .ir import Design
-from . import tools
+from . import cancel, tools
 
 # Body height above the board surface (mm), by footprint-name prefix. shortcut: estimates, not 3D-model heights;
 # replace with STEP model bounding boxes when the model library lands.
@@ -39,7 +39,7 @@ def part_height(fp: str) -> float:
 
 
 def read_geometry(pcb: Path) -> dict:
-    r = subprocess.run([tools.kicad_python(), str(Path(__file__).with_name("pcb_geom.py")), str(pcb)], capture_output=True, text=True, timeout=120)
+    r = cancel.run([tools.kicad_python(), str(Path(__file__).with_name("pcb_geom.py")), str(pcb)], capture_output=True, text=True, timeout=120)
     line = next((l for l in r.stdout.splitlines() if l.startswith("GEOM")), None)
     if not line:
         raise RuntimeError(f"geometry read failed: {(r.stderr or r.stdout)[-300:]}")

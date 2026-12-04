@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import architect as A
-from . import artifacts, guardrails, tools
+from . import artifacts, cancel, guardrails, tools
 from . import enclosure, erc, kicad_sch, llm, pcb
 from . import render as R
 
@@ -68,6 +68,7 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
 
     emit("stage", id="architecture", state="done", detail=arch.summary)
     emit("architecture", summary=arch.summary, blocks=[b.id for b in arch.blocks], notes=arch.notes)
+    cancel.check()
     emit("stage", id="schematic", state="start")
     log("2/6 schematic + ERC")
     res = Result(out, arch, dpath)
@@ -79,6 +80,7 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     emit("stage", id="schematic", state="done", detail=f"{len(design.components)} parts, electrical rules clean")
     sv = artifacts.schematic_svg(out / f"{design.name}.kicad_sch", out)
     sv and emit("artifact", what="schematic", path=str(sv.relative_to(out)), label="Schematic")
+    cancel.check()
     emit("stage", id="pcb", state="start")
     log("3/6 PCB: placement" + (" + routing" if route else "") + " + DRC")
     board, scale = out / f"{design.name}.kicad_pcb", 1.9
@@ -101,6 +103,7 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     for fn, kind, label in ((artifacts.pcb_png, "pcb", "PCB"), (artifacts.board_glb, "model", "3D board")):
         f = fn(board, out)
         f and emit("artifact", what=kind, path=str(f.relative_to(out)), label=label)
+    cancel.check()
     emit("stage", id="case", state="start")
     log("4/6 enclosure + fit check")
     geom = enclosure.read_geometry(board)
@@ -127,6 +130,7 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     if res.cost:
         emit("cost", data=res.cost)
     emit("stage", id="cost", state="done", detail=(f"${res.cost['bom']['per_board'][1]:.2f} per board at 1, ${res.cost['bom']['per_board'][100]:.2f} at 100") if res.cost else "estimate unavailable")
+    cancel.check()
     emit("stage", id="renders", state="start")
     rp = arch.render
     n_var = (len(rp.finishes) or 13) if rp else 13
@@ -136,22 +140,25 @@ def build(arch, design, out: Path, auto: bool = True, confirm: Callable[[str], b
     shutil.rmtree(out / "renders", ignore_errors=True)  # a reused output folder must not show an older design's renders
     _watch = _watch_renders(out / "renders", emit, total)
     log(f"5/6 renders ({gallery})")
-    if gallery != "none":
-        base, lid, zb = out / f"{design.name}_base.stl", out / f"{design.name}_lid.stl", p.floor + p.standoff
-        rp = arch.render
-        if rp is None:  # nothing asked for: show every material family in every colour from every angle
-            views = R.GALLERY_VIEWS if gallery == "full" else ["corner_fr", "front", "top", "bottom"]
-            res.renders = R.gallery(board, base, lid, geom, zb, built["overall"], out / "renders", design=design,
-                                    quality="preview", views=views)
-        else:
-            gal = R.default_gallery()
-            variants = {f: gal[f] for f in rp.finishes} or gal
-            views = rp.views or R.GALLERY_VIEWS
-            res.renders = R.gallery(board, base, lid, geom, zb, built["overall"], out / "renders", design=design,
-                                    quality="preview", views=views, variants=variants, bg=rp.bg, light=rp.light)
+    try:
+        if gallery != "none":
+            base, lid, zb = out / f"{design.name}_base.stl", out / f"{design.name}_lid.stl", p.floor + p.standoff
+            rp = arch.render
+            if rp is None:  # nothing asked for: show every material family in every colour from every angle
+                views = R.GALLERY_VIEWS if gallery == "full" else ["corner_fr", "front", "top", "bottom"]
+                res.renders = R.gallery(board, base, lid, geom, zb, built["overall"], out / "renders", design=design,
+                                        quality="preview", views=views)
+            else:
+                gal = R.default_gallery()
+                variants = {f: gal[f] for f in rp.finishes} or gal
+                views = rp.views or R.GALLERY_VIEWS
+                res.renders = R.gallery(board, base, lid, geom, zb, built["overall"], out / "renders", design=design,
+                                        quality="preview", views=views, variants=variants, bg=rp.bg, light=rp.light)
 
-    _watch()
+    finally:
+        _watch()
     emit("stage", id="renders", state="done", detail="gallery ready")
+    cancel.check()
     emit("stage", id="report", state="start")
     log("6/6 report")
     res.report = write_report(res, design)

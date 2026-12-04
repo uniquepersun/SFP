@@ -46,8 +46,10 @@ async function start(brief) {
   watch(r.run);
 }
 
+function running(on) { $("#cancel").hidden = !on; $("#cancel").disabled = false; $("#cancel").textContent = "■ cancel build"; }
+$("#cancel").onclick = async () => { if (!run) return; $("#cancel").disabled = true; $("#cancel").textContent = "stopping…"; await post("/api/cancel", { run }).catch(() => {}); };
 function newProject() { // back to the prompt screen with nothing of the last project left
-  es && es.close(); es = null; run = null; history = []; artifacts = {}; renders = []; costData = null; arch = null; filter = "all"; tab = "overview";
+  es && es.close(); es = null; run && post("/api/cancel", { run }).catch(() => {}); running(false); run = null; history = []; artifacts = {}; renders = []; costData = null; arch = null; filter = "all"; tab = "overview";
   ["#messages", "#tabbody", "#stages"].forEach((s) => $(s).innerHTML = ""); $("#log").textContent = ""; $("#results").hidden = true; $("#prompt").value = "";
   location.hash = ""; swap(() => { $("#work").hidden = true; $("#hero").hidden = false; }); $("#prompt").focus();
 }
@@ -56,11 +58,11 @@ function watch(id) {
   run = id; location.hash = "run=" + id;
   artifacts = {}; renders = []; costData = null; arch = null; filter = "all"; tab = WANT_TAB || "overview"; // a new run starts clean: nothing from the last one may stay on screen
   $("#tabbody").innerHTML = ""; $("#log").textContent = ""; $("#results").hidden = true;
-  buildStages();
+  buildStages(); running(true);
   es && es.close(); // a late event from the previous run must never land in this one
   const mine = es = new EventSource("/api/events/" + id);
   mine.onmessage = (m) => mine === es && handle(JSON.parse(m.data));
-  mine.addEventListener("end", () => mine.close());
+  mine.addEventListener("end", () => { mine.close(); mine === es && running(false); });
 }
 function buildStages() {
   const ol = $("#stages"); ol.innerHTML = ""; stageEls = {};
@@ -73,8 +75,9 @@ function handle(ev) {
   else if (ev.kind === "artifact") { addArtifact(ev); }
   else if (ev.kind === "cost") { costData = ev.data; render(); }
   else if (ev.kind === "log") { const l = $("#log"); l.insertAdjacentHTML("beforeend", esc(ev.msg).replace(/^(\d\/\d)/, "<b>$1</b>") + "\n"); l.scrollTop = l.scrollHeight; }
-  else if (ev.kind === "error") { addMsg("err", esc(ev.message)); }
-  else if (ev.kind === "done") { addMsg("agent", "Your design is ready. Explore the schematic, the board in 3D, and every finish from every angle."); tab = WANT_TAB || "overview"; render(); }
+  else if (ev.kind === "error") { addMsg("err", esc(ev.message)); running(false); }
+  else if (ev.kind === "cancelled") { running(false); Object.values(stageEls).forEach((li) => { if (li.classList.contains("on")) { li.classList.remove("on"); li.querySelector("small").textContent = "cancelled"; } }); addMsg("err", "Build cancelled. Nothing more will run. Use + new project to start another."); }
+  else if (ev.kind === "done") { running(false); addMsg("agent", "Your design is ready. Explore the schematic, the board in 3D, and every finish from every angle."); tab = WANT_TAB || "overview"; render(); }
 }
 const MATS = { glass: ["Clear glass", "Transparent lid: the board shows through"], frosted: ["Frosted glass", "Translucent lid: soft glow, parts as shadows"], aluminium: ["Aluminium", "Machined metal shell, anodised colours"], plastic: ["Plastic", "Moulded shell in solid colours"] };
 const HEX = { clear: "#dbe7f3", smoke: "#6b7684", blue: "#5b9bf2", white: "#f4f4f0", green: "#7ad9a0", natural: "#c9ccd2", black: "#16161a", bronze: "#b3733f", red: "#c0392b" };
