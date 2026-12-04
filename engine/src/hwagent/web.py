@@ -3,6 +3,9 @@ the files of each run. Listens on 127.0.0.1 only. Every failure becomes a messag
 import json
 import mimetypes
 import socket
+import tempfile
+import shutil
+import zipfile
 import threading
 import time
 import uuid
@@ -128,6 +131,28 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             keys = config.keys_present()
             return self._json({"model_ready": any(keys.values()), "tools": {n: f.ok for n, f in tools.find_all().items()}, "stages": pipeline.STAGES})
+        if path.startswith("/api/download/"):
+            rid = path.removeprefix("/api/download/")
+            run = RUNS.get(rid)
+            if not run:
+                return self._json({"error": "unknown run"}, 404)
+            if not any(event["kind"] == "done" for event in run.events):
+                return self._json({"error": "build incomplete"}, 409)
+            with tempfile.TemporaryFile() as archive:
+                with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+                    for pattern in ("*.kicad_sch", "*.kicad_pcb", "*.kicad_pro", "*.design.json", "architecture.json",
+                                    "*.step", "*.stl", "report.md", "view/*", "renders/index.html", "renders/*/*.png"):
+                        for item in sorted(run.out.glob(pattern)):
+                            if item.is_file() and item.resolve().is_relative_to(run.out.resolve()):
+                                bundle.write(item, item.relative_to(run.out))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Disposition", f'attachment; filename="sfp-{rid}.zip"')
+                self.send_header("Content-Length", str(archive.tell()))
+                self.end_headers()
+                archive.seek(0)
+                shutil.copyfileobj(archive, self.wfile)
+            return
         if path.startswith("/api/events/"):
             return self._sse(path.rsplit("/", 1)[1])
         if path.startswith("/runs/"):

@@ -6,6 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
 const swap = (fn) => (document.startViewTransition ? document.startViewTransition(fn) : fn()); // fluid state change where supported
 const EXAMPLES = ["A wide USB-C board that measures its own PCB temperature, with one status LED", "A WiFi doorbell with a push button and a status light", "A tall plant monitor for an external 3.3 V analog soil-moisture probe", "A Raspberry Pi Pico desktop shortcut button. Choose the shape, finish and lighting."];
+let complete = false;
 let es = null, history = [], run = null, artifacts = {}, tab = "overview", stageEls = {}, costData = null, renders = [], filter = "all", arch = null;
 
 fetch("/api/state").then((r) => r.json()).then((s) => {
@@ -62,7 +63,7 @@ function newProject() { // back to the prompt screen with nothing of the last pr
 }
 $("#new").onclick = newProject;
 function watch(id) {
-  run = id; location.hash = "run=" + id;
+  complete = false; run = id; location.hash = "run=" + id;
   artifacts = {}; renders = []; costData = null; arch = null; filter = "all"; tab = WANT_TAB || "overview"; // a new run starts clean: nothing from the last one may stay on screen
   $("#tabbody").innerHTML = ""; $("#log").textContent = ""; $("#results").hidden = true;
   buildStages(); running(true);
@@ -84,7 +85,7 @@ function handle(ev) {
   else if (ev.kind === "log") { const l = $("#log"); l.insertAdjacentHTML("beforeend", esc(ev.msg).replace(/^(\d\/\d)/, "<b>$1</b>") + "\n"); l.scrollTop = l.scrollHeight; }
   else if (ev.kind === "error") { addMsg("err", esc(ev.message)); running(false); }
   else if (ev.kind === "cancelled") { running(false); Object.values(stageEls).forEach((li) => { if (li.classList.contains("on")) { li.classList.remove("on"); li.querySelector("small").textContent = "cancelled"; } }); addMsg("err", "Build cancelled. Nothing more will run. Use + new project to start another."); }
-  else if (ev.kind === "done") { running(false); addMsg("agent", "Your design is ready. Explore the schematic, the board in 3D, and every finish from every angle."); tab = WANT_TAB || "overview"; render(); }
+  else if (ev.kind === "done") { complete = true; running(false); addMsg("agent", "Your design is ready. Explore the schematic, the board in 3D, and the product renders."); tab = WANT_TAB || "overview"; render(); }
 }
 const MATS = { glass: ["Clear glass", "Transparent lid: the board shows through"], frosted: ["Frosted glass", "Translucent lid: soft glow, parts as shadows"], aluminium: ["Aluminium", "Machined metal shell, anodised colours"], plastic: ["Plastic", "Moulded shell in solid colours"] };
 const HEX = { clear: "#dbe7f3", smoke: "#6b7684", blue: "#5b9bf2", white: "#f4f4f0", green: "#7ad9a0", natural: "#c9ccd2", black: "#16161a", bronze: "#b3733f", red: "#c0392b" };
@@ -119,6 +120,24 @@ function render() {
   }
   const done = $("#stages .stage.ok")?.parentElement.querySelectorAll(".ok").length || 0;
   body.append(el("div", "stat", `<div><b>${arch ? arch.blocks.length : "-"}</b><small>building blocks</small></div><div><b>${done}/7</b><small>stages complete</small></div><div><b>${renders.length}</b><small>renders so far</small></div><div><b>${costData ? "$" + costData.bom.per_board[1].toFixed(0) : "-"}</b><small>parts cost at 1</small></div>`));
-  if (artifacts.pcb) body.append(el("div", "", "<br>"), img(artifacts.pcb.path, "dark"));
+  const cards = el("div", "result-previews");
+  const hero = renders.find(r => r.path.endsWith("/hero.png")) || renders[0];
+  for (const [target, label, artifact] of [["schematic", "Schematic", artifacts.schematic], ["pcb", "PCB", artifacts.pcb], ["renders", "Product render", hero]]) {
+    if (!artifact) continue;
+    const card = el("button", "tile");
+    card.type = "button";
+    const preview = el("img");
+    preview.src = url(artifact.path);
+    preview.alt = "";
+    card.append(preview, el("b", "cap", label));
+    card.onclick = () => { tab = target; render(); };
+    cards.append(card);
+  }
+  body.append(cards);
+  if (complete) {
+    const link = el("a", "btn", "Download design files (.zip)");
+    link.href = "/api/download/" + encodeURIComponent(run);
+    body.append(link);
+  }
 }
 if (location.hash.startsWith("#run=")) { const initialHash = location.hash; swap(() => { $("#hero").hidden = true; $("#work").hidden = false; }); fetch("/api/state").then((r) => r.json()).then((s) => { if (location.hash !== initialHash) return; window.STAGES = s.stages; watch(initialHash.slice(5).split("&")[0]); const m = /tab=(\w+)/.exec(location.hash); if (m) { tab = m[1]; setTimeout(render, 3000); } }); }

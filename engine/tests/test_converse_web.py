@@ -128,3 +128,23 @@ def test_page_can_start_a_new_project_and_drops_the_previous_run_stream():
     html, js = (web.STATIC / "index.html").read_text(), (web.STATIC / "app.js").read_text()
     assert 'id="new"' in html and "function newProject" in js  # a visible way back to the prompt, with state reset
     assert "es && es.close()" in js and "mine === es" in js  # the old run's EventSource can never feed the new run
+
+
+def test_download_contains_only_finished_run_design_files(server, tmp_path):
+    import io
+    import zipfile
+
+    run = web.Run("download-check", tmp_path)
+    web.RUNS[run.id] = run
+    endpoint = server + "/api/download/" + run.id
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(endpoint)
+    assert exc.value.code == 409
+    (tmp_path / "board.kicad_pcb").write_bytes(b"board data")
+    (tmp_path / ".env").write_bytes(b"local configuration")
+    run.emit("done")
+    with get(endpoint) as response:
+        assert response.headers.get_content_type() == "application/zip"
+        with zipfile.ZipFile(io.BytesIO(response.read())) as bundle:
+            assert bundle.namelist() == ["board.kicad_pcb"]
+            assert bundle.read("board.kicad_pcb") == b"board data"
