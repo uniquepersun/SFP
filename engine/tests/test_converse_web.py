@@ -142,7 +142,7 @@ def test_download_contains_only_finished_run_design_files(server, tmp_path):
     assert exc.value.code == 409
     (tmp_path / "board.kicad_pcb").write_bytes(b"board data")
     (tmp_path / ".env").write_bytes(b"local configuration")
-    run.emit("done")
+    run.emit("done", out=str(tmp_path))
     with get(endpoint) as response:
         assert response.headers.get_content_type() == "application/zip"
         with zipfile.ZipFile(io.BytesIO(response.read())) as bundle:
