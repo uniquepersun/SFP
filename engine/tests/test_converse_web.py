@@ -122,3 +122,9 @@ def test_terminal_reporter_records_events_for_the_web_replay(tmp_path):
     rep("stage", id="schematic", state="done", detail="ok")
     rep.stop()
     assert [json.loads(l)["kind"] for l in (tmp_path / "events.jsonl").read_text().splitlines()] == ["stage", "artifact", "stage"]
+
+
+def test_page_can_start_a_new_project_and_drops_the_previous_run_stream():
+    html, js = (web.STATIC / "index.html").read_text(), (web.STATIC / "app.js").read_text()
+    assert 'id="new"' in html and "function newProject" in js  # a visible way back to the prompt, with state reset
+    assert "es && es.close()" in js and "mine === es" in js  # the old run's EventSource can never feed the new run

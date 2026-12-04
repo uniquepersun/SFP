@@ -6,7 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
 const swap = (fn) => (document.startViewTransition ? document.startViewTransition(fn) : fn()); // fluid state change where supported
 const EXAMPLES = ["A USB-powered ESP32 desk sensor with a green LED, a button and an I2C header", "A WiFi doorbell with a push button and a status light", "A plant monitor with a soil-moisture sensor and an indicator LED", "A BLE beacon on a tiny board with a user button"];
-let history = [], run = null, artifacts = {}, tab = "overview", stageEls = {}, costData = null, renders = [], filter = "all", arch = null;
+let es = null, history = [], run = null, artifacts = {}, tab = "overview", stageEls = {}, costData = null, renders = [], filter = "all", arch = null;
 
 fetch("/api/state").then((r) => r.json()).then((s) => {
   const b = $("#status"); b.textContent = s.model_ready ? "model ready" : "add an API key: sfp setup --keys";
@@ -46,14 +46,21 @@ async function start(brief) {
   watch(r.run);
 }
 
+function newProject() { // back to the prompt screen with nothing of the last project left
+  es && es.close(); es = null; run = null; history = []; artifacts = {}; renders = []; costData = null; arch = null; filter = "all"; tab = "overview";
+  ["#messages", "#tabbody", "#stages"].forEach((s) => $(s).innerHTML = ""); $("#log").textContent = ""; $("#results").hidden = true; $("#prompt").value = "";
+  location.hash = ""; swap(() => { $("#work").hidden = true; $("#hero").hidden = false; }); $("#prompt").focus();
+}
+$("#new").onclick = newProject;
 function watch(id) {
   run = id; location.hash = "run=" + id;
   artifacts = {}; renders = []; costData = null; arch = null; filter = "all"; tab = WANT_TAB || "overview"; // a new run starts clean: nothing from the last one may stay on screen
   $("#tabbody").innerHTML = ""; $("#log").textContent = ""; $("#results").hidden = true;
   buildStages();
-  const es = new EventSource("/api/events/" + id);
-  es.onmessage = (m) => handle(JSON.parse(m.data));
-  es.addEventListener("end", () => es.close());
+  es && es.close(); // a late event from the previous run must never land in this one
+  const mine = es = new EventSource("/api/events/" + id);
+  mine.onmessage = (m) => mine === es && handle(JSON.parse(m.data));
+  mine.addEventListener("end", () => mine.close());
 }
 function buildStages() {
   const ol = $("#stages"); ol.innerHTML = ""; stageEls = {};
