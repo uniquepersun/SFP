@@ -10,7 +10,7 @@ from hwagent import erc, pcb
 from hwagent import pipeline as PL
 from hwagent import render as R
 
-GOOD = {"name": "Desk Sensor!", "summary": "USB ESP32 sensor with a status LED and a button",
+GOOD = {"required_interfaces": [], "name": "Desk Sensor!", "summary": "USB ESP32 sensor with a status LED and a button",
         "blocks": [{"id": "usb_c_power"}, {"id": "ldo_3v3"}, {"id": "esp32c3_core"}, {"id": "i2c_header"},
                    {"id": "status_led", "params": {"label": "green"}}, {"id": "user_button"}],
         "render": {"finishes": ["frosted_green"], "views": ["hero"]}, "notes": ["no battery support"]}
@@ -43,6 +43,15 @@ def test_sensor_and_form_factor_reach_design_ir(shape, ratio):
     assert mcu.pins["15"] == "TEMP_ADC" and mcu.pins["17"] == "SENSOR_ADC"
     assert any(c.symbol == "Device:Thermistor_NTC" for c in design.components)
     assert any(c.value == "Analog sensor" and c.pins["3"] == "SENSOR_ADC" for c in design.components)
+
+
+def test_model_revises_controller_for_wired_usb():
+    usb = {**GOOD, "required_interfaces": ["native_usb"]}
+    llm = FakeLLM(usb, {**usb, "blocks": [{"id": "pico_core"}, {"id": "user_button"}]})
+    arch, design = A.architect("wired USB shortcut button", llm)
+    assert arch.blocks[0].id == "pico_core"
+    assert design.components[0].symbol == "MCU_Module:RaspberryPi_Pico"
+    assert "cannot provide" in llm.calls[1][1][-1]
 
 
 def test_fenced_json_with_chatter_is_accepted():

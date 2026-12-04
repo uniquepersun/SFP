@@ -76,7 +76,7 @@ def test_pipeline_survives_a_cost_failure(tmp_path, monkeypatch):
     from hwagent import pipeline as PL
     monkeypatch.setattr(costing, "estimate", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("supplier layout changed")))
     logs = []
-    good = '{"name":"n","summary":"s","render":{"finishes":["plastic_white"]},"blocks":[{"id":"usb_c_power"},{"id":"ldo_3v3"},{"id":"esp32c3_core"}]}'
+    good = '{"required_interfaces":[],"name":"n","summary":"s","render":{"finishes":["plastic_white"]},"blocks":[{"id":"usb_c_power"},{"id":"ldo_3v3"},{"id":"esp32c3_core"}]}'
     llm = lambda stage, msgs, **kw: SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=good))])
     res = PL.run("sensor", tmp_path, complete=llm, gallery="none", route=False, log=logs.append)
     assert res.cost is None and any("cost estimate skipped" in l for l in logs) and res.report.exists()
