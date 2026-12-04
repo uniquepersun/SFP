@@ -48,6 +48,8 @@ async function start(brief) {
 
 function watch(id) {
   run = id; location.hash = "run=" + id;
+  artifacts = {}; renders = []; costData = null; arch = null; filter = "all"; tab = WANT_TAB || "overview"; // a new run starts clean: nothing from the last one may stay on screen
+  $("#tabbody").innerHTML = ""; $("#log").textContent = ""; $("#results").hidden = true;
   buildStages();
   const es = new EventSource("/api/events/" + id);
   es.onmessage = (m) => handle(JSON.parse(m.data));
