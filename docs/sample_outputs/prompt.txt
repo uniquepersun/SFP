@@ -1,0 +1,1 @@
+Design a wired USB HID desktop shortcut button with one onboard button and one onboard status LED. You choose the controller and industrial design. Give me one hero image.

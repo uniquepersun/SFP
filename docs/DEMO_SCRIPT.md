@@ -1,8 +1,9 @@
-# Demo script (about 4 minutes)
+# SFP demo · Wired desktop shortcut button
 
-1. **Open:** `./sfp` (the browser opens on "What shall we build?").
-2. **Vague start:** type `hi`. SFP asks three questions with tappable answers: pick or type. Mention that it asks first, then builds.
-3. **Watch it build:** seven stages light up on the right. Point at: architecture sentence in the chat, schematic tab, PCB tab, **3D board** (rotate it), the enclosure, the cost tab, and the **Renders** tab filling in one by one (filter by glass / frosted / aluminium / plastic, click one for the lightbox).
-4. **Safety:** in a new run type `a 230V mains dimmer`: it declines with a reason. Say it never builds unsafe designs and the model cannot touch files or commands.
-5. **Terminal:** in another window `./sfp design`, to show the verbose progress bars, then answer "Open the results?" with yes: the same results open in the web app.
-6. **Numbers:** README "Results" table: 93% pass, 0% unsafe builds, 26 of 26 boards clean.
+The submitted walkthrough follows the saved build in `docs/sample_outputs/`. Its original brief appears in `prompt.txt`.
+
+1. Show the brief. The user requests a wired USB shortcut button with one onboard button, one status LED and a hero image. The controller and industrial design are delegated to the agent.
+2. Open the architecture and schematic. The NVIDIA planner selects the original Raspberry Pi Pico for native USB. KiCad renders the circuit built from the Pico, button and LED blocks.
+3. Open the PCB. The routed carrier passed ERC and DRC with zero errors. Its engineering report records three DRC warnings.
+4. Show the enclosure and hero image. The case measures 68.1 × 83.1 × 14.6 mm with zero modeled interference. The planner chose black plastic and a recessed perimeter groove.
+5. Open the results overview. The three previews lead to detailed views. Download the run to inspect its editable design files and mechanical exports.

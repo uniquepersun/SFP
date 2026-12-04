@@ -1,0 +1,42 @@
+{
+  "name": "usb_hid_shortcut_button",
+  "summary": "A compact wired USB HID desktop shortcut button using a Raspberry Pi Pico carrier, one onboard push button, and one onboard green status LED.",
+  "required_interfaces": [
+    "native_usb"
+  ],
+  "blocks": [
+    {
+      "id": "pico_core",
+      "params": {}
+    },
+    {
+      "id": "user_button",
+      "params": {
+        "label": "USER"
+      }
+    },
+    {
+      "id": "status_led",
+      "params": {
+        "label": "green"
+      }
+    }
+  ],
+  "lid_detail": "perimeter_groove",
+  "corner_radius_mm": 2.0,
+  "form_factor": "compact",
+  "refuse": null,
+  "render": {
+    "finishes": [
+      "plastic_black"
+    ],
+    "views": [
+      "hero"
+    ],
+    "bg": "white",
+    "light": "studio"
+  },
+  "notes": [
+    "The Raspberry Pi Pico (RP2040) provides native USB data for HID keyboard emulation over micro-USB; no external WiFi/BLE radio is used. Firmware must be written separately to map the USER button press to USB HID keycodes and drive the green status LED."
+  ]
+}

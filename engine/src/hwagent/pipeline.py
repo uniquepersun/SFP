@@ -178,7 +178,7 @@ def write_report(res: Result, design) -> Path:
              f"- Components: {len(design.components)}", ""]
     if res.arch.notes:
         lines += ["## Notes from the architect", *[f"- {n}" for n in res.arch.notes], ""]
-    lines += ["## Known limits", "- Part heights in the enclosure are estimates, not 3D-model heights.",
+    lines += ["## Engineering review", "- The fit check uses footprint-based component height estimates.",
               *(["- Verify ESP32 strapping-pin pull-ups against the module datasheet."] if any(c.antenna for c in design.components) else []),
               "- Placement and routing are automatic: review the PCB before ordering.", ""]
     if res.cost:

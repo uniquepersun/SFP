@@ -1,0 +1,87 @@
+{
+  "name": "usb_hid_shortcut_button",
+  "components": [
+    {
+      "ref": "U1",
+      "symbol": "MCU_Module:RaspberryPi_Pico",
+      "value": "Raspberry Pi Pico",
+      "footprint": "Module:RaspberryPi_Pico_Common_SMD",
+      "mpn": "SC0915",
+      "pins": {
+        "3": "GND",
+        "8": "GND",
+        "13": "GND",
+        "18": "GND",
+        "23": "GND",
+        "28": "GND",
+        "38": "GND",
+        "36": "3V3",
+        "1": "BTN1",
+        "2": "LED1"
+      },
+      "edge": "top",
+      "rotation": 0,
+      "antenna": false
+    },
+    {
+      "ref": "SW1",
+      "symbol": "Switch:SW_Push",
+      "value": "USER",
+      "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+      "mpn": "",
+      "pins": {
+        "1": "BTN1",
+        "2": "GND"
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
+    },
+    {
+      "ref": "R1",
+      "symbol": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "3V3",
+        "2": "BTN1"
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
+    },
+    {
+      "ref": "R2",
+      "symbol": "Device:R",
+      "value": "1k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "1": "LED1",
+        "2": "LED1_A"
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
+    },
+    {
+      "ref": "D1",
+      "symbol": "Device:LED",
+      "value": "green",
+      "footprint": "LED_SMD:LED_0603_1608Metric",
+      "mpn": "",
+      "pins": {
+        "2": "LED1_A",
+        "1": "GND"
+      },
+      "edge": "",
+      "rotation": 0,
+      "antenna": false
+    }
+  ],
+  "lid_detail": "perimeter_groove",
+  "corner_radius_mm": 2.0,
+  "aspect_ratio": 1.15,
+  "power_nets": []
+}

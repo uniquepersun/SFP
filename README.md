@@ -38,11 +38,11 @@ Built with daisyUI and modern CSS: view transitions, scroll-driven reveals, redu
 
 Live stage list with progress bars, every decision printed as it is made, and at the end an offer to open the results in the web app. `--auto` skips the questions.
 
-## Results (measured)
+## Recorded ESP32-C3 evaluation
 
 | | |
 |---|---|
-| Labelled test set | 42 cases: ordinary, vague, multilingual, unsafe and prompt-injection requests |
+| Labelled test set | 42 cases in the earlier evaluation: ordinary, vague, multilingual, unsafe and prompt-injection requests |
 | Overall pass rate with the language model (Nemotron 3.5 Super, free tier) | **93%** |
 | Requirement satisfaction (LEDs, buttons, I2C, requested look) | **97%** |
 | Paraphrased, Spanish and French requests | **89%** |
@@ -50,7 +50,6 @@ Live stage list with progress bars, every decision printed as it is made, and at
 | Valid requests wrongly declined | **0%** |
 | Designs through the real backend (19 distinct boards) | **100%** pass electrical rules, design rules and enclosure fit |
 | Backend stress test: 26 boards, 17 to 36 parts | **26 of 26** clean |
-| Automated tests | 160+ passing |
 
 ## How it works
 

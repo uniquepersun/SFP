@@ -113,7 +113,7 @@ def test_pipeline_runs_every_stage_and_writes_a_report(tmp_path, monkeypatch):
     assert (tmp_path / "architecture.json").exists() and (tmp_path / "desk_sensor.kicad_pcb").exists()
     assert (tmp_path / "desk_sensor_base.step").exists() and res.case["interference_mm3"] < 0.01
     report = (tmp_path / "report.md").read_text()
-    assert "status_led" in report and "no battery support" in report and "Known limits" in report
+    assert "status_led" in report and "no battery support" in report and "Engineering review" in report
     assert seen["views"] == ["hero"] and list(seen["variants"]) == ["frosted_green"] and seen["quality"] == "preview"
 
 
