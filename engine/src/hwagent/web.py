@@ -19,6 +19,34 @@ RUNS: dict[str, "Run"] = {}
 ROOT = Path("out") / "web"
 
 
+VERBOSE = False  # set by serve(): narrate every run in the terminal that started the server
+_C = {"g": "\033[92m", "c": "\033[96m", "y": "\033[93m", "r": "\033[91m", "d": "\033[2m", "b": "\033[1m", "0": "\033[0m"}
+
+
+def say(color: str, text: str) -> None:
+    if VERBOSE:
+        print(f"{_C['d']}{time.strftime('%H:%M:%S')}{_C['0']} {_C[color]}{text}{_C['0']}", flush=True)
+
+
+def narrate(rid: str, ev: dict) -> None:
+    k, tag = ev["kind"], f"[{rid}]"
+    if k == "stage":
+        say("g" if ev["state"] == "done" else "c", f"{tag} {ev['id']:<12} {'done  ' + ev.get('detail', '') if ev['state'] == 'done' else 'started'}")
+    elif k == "log":
+        say("d", f"{tag}   {str(ev['msg']).strip()}")
+    elif k == "artifact":
+        say("g", f"{tag} + {ev['what']:<9} {ev.get('label') or ev['path']}")
+    elif k == "cost":
+        b = ev["data"]["bom"]["per_board"]
+        say("g", f"{tag} cost: ${b[1]:.2f} per board at 1, ${b[100]:.2f} at 100")
+    elif k == "error":
+        say("r", f"{tag} ERROR {ev['message']}")
+    elif k == "cancelled":
+        say("y", f"{tag} cancelled by the user")
+    elif k == "done":
+        say("g", f"{tag} DONE  {ev['out']}")
+
+
 class Run:
     def __init__(self, rid: str, out: Path):
         self.id, self.out, self.events, self.done = rid, out, [], False
@@ -30,6 +58,7 @@ class Run:
         with self.cv:
             self.events.append(ev)
             self.cv.notify_all()
+        narrate(self.id, ev)
         try:
             (self.out / "events.jsonl").open("a").write(json.dumps(ev, default=str) + "\n")
         except OSError:
@@ -144,15 +173,18 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/api/clarify":
+                say("d", f"clarify: {len(body.get('history') or [])} message(s), asking the model what it still needs")
                 return self._json(converse.clarify(body.get("history") or []))
             if path == "/api/cancel":
                 run = RUNS.get(str(body.get("run", "")))
                 if not run or run.done:
                     return self._json({"cancelled": False})
+                say("y", f"[{run.id}] cancel requested")
                 run.token.cancel()
                 return self._json({"cancelled": True})
             if path == "/api/start":
                 rid = time.strftime("%H%M%S-") + uuid.uuid4().hex[:4]
+                say("b", f"[{rid}] new build: {str(body.get('brief', ''))[:200]}")
                 out = ROOT / rid
                 out.mkdir(parents=True, exist_ok=True)
                 run = RUNS[rid] = Run(rid, out)
@@ -179,6 +211,8 @@ def _free_port(start: int) -> int:
 
 
 def serve(port: int = 8765, open_browser: bool = True, open_run: Path | None = None) -> None:
+    global VERBOSE
+    VERBOSE = True
     ROOT.mkdir(parents=True, exist_ok=True)
     for d in sorted(ROOT.iterdir()):  # finished runs reopen after a restart
         f = d / "events.jsonl"
@@ -190,6 +224,7 @@ def serve(port: int = 8765, open_browser: bool = True, open_run: Path | None = N
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/" + (f"#run={load_run(open_run).id}" if open_run else "")
     print(f"SFP is running at {url}  (press Ctrl+C to stop)", flush=True)
+    say("d", "every build is narrated here as it happens; the browser shows the same thing live")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
