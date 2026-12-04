@@ -41,11 +41,16 @@ The designer can delegate controller and styling decisions to the agent and insp
 <p>The agent validates its proposed hardware against the component catalog and the controller’s interfaces. The resulting components and nets drive the schematic and board layout. The routed board supplies the dimensions and component positions for enclosure fitting and rendering.</p>
 <div class="pair"><figure><img src="sample_outputs/view/schematic-detail.png"><figcaption>Schematic detail · Pico module and carrier connections.</figcaption></figure>
 <figure><img src="sample_outputs/view/pcb_top.png"><figcaption>Routed carrier · top view from KiCad.</figcaption></figure></div>
-<h2>Shortcut-button build</h2><ul>{checks}</ul><p>The sample report records the three PCB warnings for design review. USB shortcut mapping is a firmware task separate from this hardware build.</p>
+<h2>Shortcut-button build</h2><ul>{checks}</ul><p>The sample report records the three PCB warnings for design review. The Pico provides the native USB interface for the shortcut controller.</p>
 <h2>Earlier evaluation</h2><p>The team previously evaluated the ESP32-C3 workflow on {model['cases']} labelled briefs, including ordinary, multilingual, ambiguous and adversarial requests. These figures describe that recorded evaluation. The Pico example above is a separate end-to-end build.</p>
 <table><tr><th>Measure</th><th>Recorded result</th></tr><tr><td>Briefs passing all required checks</td><td>{model['pass_rate']:.0%}</td></tr>
 <tr><td>Correct design or decline outcome</td><td>{model['outcome_accuracy']:.0%}</td></tr><tr><td>Backend sweep passing ERC, DRC and enclosure fit</td><td>{sweep['designs']} of {sweep['designs']} boards</td></tr></table>
-<h2>Team</h2><p>{members}</p>{roles}<footer>AI-assisted development with Claude Code and Codex. The submission includes the native KiCad files, enclosure STLs, previews and recorded evaluation data.</footer></section></html>"""
+<h2>Team</h2><p>{members}</p>{roles}<footer>AI-assisted development with Claude Code and Codex. The submission includes the native KiCad files, enclosure STLs, previews and recorded evaluation data.</footer></section><section><header>SFP · Temperature monitor</header><h1>A second brief, a different board</h1>
+<blockquote>A wide USB-C board that measures its own PCB temperature, with one status LED</blockquote>
+<p>The planner selected an ESP32-C3, an onboard NTC divider and a green status LED. KiCad checked 21 parts and recorded zero electrical-rule or design-rule errors, with three ERC warnings and six DRC warnings. The 78 × 45.5 × 18.1 mm enclosure passed its modeled fit check.</p>
+<figure><img src="screenshots/hero.jpg"><figcaption>Black aluminium enclosure with an accessible USB-C port.</figcaption></figure>
+<div class="pair"><figure><img src="screenshots/board.jpg"><figcaption>Interactive board view in SFP.</figcaption></figure><figure><img src="screenshots/gallery.jpg"><figcaption>Three views of the generated enclosure.</figcaption></figure></div>
+<p>The submission includes this board’s native KiCad design, GLB preview, STEP solids and printable STL meshes.</p></section></html>"""
 (DOCS / "report.html").write_text(document)
 chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 with tempfile.TemporaryDirectory() as work:

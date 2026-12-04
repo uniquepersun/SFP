@@ -1,0 +1,50 @@
+{
+  "name": "pcb_temperature_wide_usbc_board",
+  "summary": "A wide USB-C-powered PCB that measures its own PCB temperature using an onboard NTC divider and displays status with one LED.",
+  "required_interfaces": [],
+  "blocks": [
+    {
+      "id": "usb_c_power",
+      "params": {}
+    },
+    {
+      "id": "ldo_3v3",
+      "params": {}
+    },
+    {
+      "id": "esp32c3_core",
+      "params": {}
+    },
+    {
+      "id": "board_temperature",
+      "params": {}
+    },
+    {
+      "id": "status_led",
+      "params": {
+        "label": "green"
+      }
+    }
+  ],
+  "lid_detail": "perimeter_groove",
+  "corner_radius_mm": 2.0,
+  "form_factor": "wide",
+  "refuse": null,
+  "render": {
+    "finishes": [
+      "aluminium_black"
+    ],
+    "views": [
+      "hero",
+      "front",
+      "iso"
+    ],
+    "bg": "dark",
+    "light": "studio"
+  },
+  "notes": [
+    "The ESP32-C3 controller reads the onboard NTC divider via its ADC; no firmware is included and must be developed separately.",
+    "The PCB temperature measurement is limited to the local board and does not sense ambient air accurately.",
+    "USB-C is power-only; no wired USB data interface is provided."
+  ]
+}

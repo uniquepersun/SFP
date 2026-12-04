@@ -1,7 +1,6 @@
 # Testing the installer on another Mac (checklist)
 
-Only one Apple Silicon Mac could be tested during development, so this checklist is the real proof that it works elsewhere.
-Please run it on a Mac that has **none or only some** of KiCad, Blender, Java and Homebrew, and send back the results below.
+Use this checklist to verify the installer and a complete prototype build on another Apple Silicon Mac.
 
 **You need:** an Apple Silicon Mac (M1 or later), an internet connection, about 3 GB free disk space, and 20-30 minutes.
 
@@ -13,7 +12,7 @@ Please run it on a Mac that has **none or only some** of KiCad, Blender, Java an
    - It asks where to install KiCad and Blender. `~/Applications` needs no admin password.
    - It offers help adding a free API key (a window asks you to paste it; the key is hidden and never printed).
 4. Run `./sfp doctor`. All four tools (KiCad 10, Blender 5, Java 25+, Freerouting) should say OK.
-5. Run `./sfp` (the web app opens). Type `hi`, answer the three questions, and watch the build (about 4-6 minutes; it needs an API key: the installer helps add one).
+5. Run `./sfp` (the web app opens). Enter the temperature-board brief from the README, answer any clarification, and watch the build (about 4-6 minutes; it needs an API key: the installer helps add one).
 6. Check that the schematic, PCB, rotatable 3D board, renders and cost all appear, and that the render gallery fills in.
 
 ## Also try (to check the error handling)

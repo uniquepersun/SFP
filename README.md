@@ -1,8 +1,47 @@
-# SFP
+# SFP · From prompt to prototype
 
-**From idea to a checked, manufacturable product in minutes.** Describe what you want to build. SFP asks the right questions, designs the circuit, lays out and routes the
-board, builds an enclosure verified against that board, prices the parts, and renders the product in glass, frosted, aluminium and plastic, all in a beautiful web app that
-shows every step live.
+Describe a device and SFP builds a design you can inspect. The agent chooses a controller, circuit blocks, board proportions and enclosure finish. KiCad generates the schematic and routed PCB, CadQuery fits the enclosure around the board, and Blender renders the assembly.
+
+[![Watch the SFP project demo — black aluminium temperature monitor](docs/screenshots/hero.jpg)](https://media.githubusercontent.com/media/uniquepersun/SFP/main/AI%20Project%20Demo%20Video.mp4)
+
+[Watch the project demo](https://media.githubusercontent.com/media/uniquepersun/SFP/main/AI%20Project%20Demo%20Video.mp4) · [GitHub repository](https://github.com/uniquepersun/SFP) · [Project report](docs/report.pdf)
+
+## Explore two completed builds
+
+| Brief | What the agent built | Design files |
+|---|---|---|
+| A wide USB-C board that measures its own PCB temperature, with one status LED | A 21-part ESP32-C3 board with an NTC divider and green indicator in a black aluminium enclosure. KiCad recorded zero ERC and DRC errors. The fit check measured zero solid interference. | [Schematic](docs/temperature_board/pcb_temperature_wide_usbc_board.kicad_sch) · [PCB](docs/temperature_board/pcb_temperature_wide_usbc_board.kicad_pcb) · [3D board](docs/temperature_board/board.glb) · [STEP and STL](docs/temperature_board/) |
+| A wired desktop shortcut button | A Raspberry Pi Pico carrier with native USB, a button and a status LED. The model chose black plastic and a recessed lid groove. | [Editable design and renders](docs/sample_outputs/) · [Build report](docs/sample_outputs/report.md) |
+
+![Temperature-board schematic](docs/temperature_board/pcb_temperature_wide_usbc_board.svg)
+
+## The temperature board in SFP
+
+**Isometric enclosure**
+
+![Isometric enclosure](docs/screenshots/iso.jpg)
+
+**Interactive 3D board**
+
+![Interactive 3D board](docs/screenshots/board.jpg)
+
+**Parts and quantity pricing**
+
+![Parts and quantity pricing](docs/screenshots/cost.jpg)
+
+**Front connector opening**
+
+![Front connector opening](docs/screenshots/front.jpg)
+
+**Live build transcript**
+
+![Live build transcript](docs/screenshots/terminal.jpg)
+
+**Product render gallery**
+
+![Product render gallery](docs/screenshots/gallery.jpg)
+
+## Run locally
 
 ```bash
 git clone https://github.com/uniquepersun/SFP && cd SFP
@@ -21,7 +60,7 @@ git clone https://github.com/uniquepersun/SFP && cd SFP
 | **Cost estimate** | Parts priced from live JLC/LCSC data at 1, 10 and 100 boards, plus printed-enclosure material cost. |
 | **Live everything** | Verbose terminal progress with bars, and a web app that streams each stage and shows the schematic, PCB, interactive 3D board, renders and cost as they appear. |
 | **Any model you like** | Groq, Google AI Studio, OpenRouter, NVIDIA NIM, Claude, OpenAI or a local model: one line to switch. Free tiers work. |
-| **Safe by design** | The model only picks from a catalog of vetted blocks. Mains-voltage, medical and weapons requests are declined; prompt injection cannot reach a file or a command. |
+| **Safe by design** | The model only picks from a catalog of vetted blocks. Mains-voltage, medical and weapons requests are declined; catalog validation restricts the model to supported design choices. |
 
 ## The web app
 
@@ -58,7 +97,7 @@ idea -> conversation -> guardrails -> architect (LLM picks catalog blocks) -> va
      -> KiCad schematic + ERC -> placement + Freerouting + DRC -> CadQuery enclosure + fit check -> cost -> Blender renders -> report
 ```
 
-The model chooses building blocks and parameters only. Deterministic tools do the wiring, placement, routing, CAD and rendering, and every stage is verified by a tool.
+The model chooses building blocks and parameters only. Deterministic tools do the wiring, placement, routing, CAD and rendering, and KiCad and CadQuery report electrical, board-layout and mechanical checks.
 Architecture diagram: [`docs/architecture.svg`](docs/architecture.svg).
 
 ## Setup

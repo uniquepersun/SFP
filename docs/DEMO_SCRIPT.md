@@ -1,9 +1,10 @@
-# SFP demo · Wired desktop shortcut button
+# Demo viewing guide
 
-The submitted walkthrough follows the saved build in `docs/sample_outputs/`. Its original brief appears in `prompt.txt`.
+Describe a device and SFP builds a design you can inspect. The agent chooses a controller, circuit blocks, board proportions and enclosure finish. KiCad generates the schematic and routed PCB, CadQuery fits the enclosure around the board, and Blender renders the assembly.
 
-1. Show the brief. The user requests a wired USB shortcut button with one onboard button, one status LED and a hero image. The controller and industrial design are delegated to the agent.
-2. Open the architecture and schematic. The NVIDIA planner selects the original Raspberry Pi Pico for native USB. KiCad renders the circuit built from the Pico, button and LED blocks.
-3. Open the PCB. The routed carrier passed ERC and DRC with zero errors. Its engineering report records three DRC warnings.
-4. Show the enclosure and hero image. The case measures 68.1 × 83.1 × 14.6 mm with zero modeled interference. The planner chose black plastic and a recessed perimeter groove.
-5. Open the results overview. The three previews lead to detailed views. Download the run to inspect its editable design files and mechanical exports.
+[![Watch the SFP project demo — black aluminium temperature monitor](./screenshots/hero.jpg)](https://media.githubusercontent.com/media/uniquepersun/SFP/main/AI%20Project%20Demo%20Video.mp4)
+
+[Watch the project demo](https://media.githubusercontent.com/media/uniquepersun/SFP/main/AI%20Project%20Demo%20Video.mp4) · [GitHub repository](https://github.com/uniquepersun/SFP) · [Project report](./report.pdf)
+
+
+Open the [illustrated submission guide](SUBMISSION.md) for the captured app screens and both hardware designs.

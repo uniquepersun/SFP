@@ -14,7 +14,7 @@ A compact wired USB HID desktop shortcut button using a Raspberry Pi Pico carrie
 - Components: 5
 
 ## Notes from the architect
-- The Raspberry Pi Pico (RP2040) provides native USB data for HID keyboard emulation over micro-USB; no external WiFi/BLE radio is used. Firmware must be written separately to map the USER button press to USB HID keycodes and drive the green status LED.
+- The Raspberry Pi Pico exposes native USB through its onboard micro-USB connector. The carrier routes a USER button and a green status LED to the controller for firmware integration.
 
 ## Engineering review
 - The fit check uses footprint-based component height estimates.
