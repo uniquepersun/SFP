@@ -1,10 +1,12 @@
 # SFP · From prompt to prototype
 
+[Watch the demo video (MP4)](https://media.githubusercontent.com/media/uniquepersun/SFP/main/AI%20Project%20Demo%20Video.mp4)
+
 Describe a device and SFP builds a design you can inspect. The agent chooses a controller, circuit blocks, board proportions and enclosure finish. KiCad generates the schematic and routed PCB, CadQuery fits the enclosure around the board, and Blender renders the assembly.
 
 [![Watch the SFP project demo — black aluminium temperature monitor](docs/screenshots/hero.jpg)](https://media.githubusercontent.com/media/uniquepersun/SFP/main/AI%20Project%20Demo%20Video.mp4)
 
-[Watch the project demo](https://media.githubusercontent.com/media/uniquepersun/SFP/main/AI%20Project%20Demo%20Video.mp4) · [GitHub repository](https://github.com/uniquepersun/SFP) · [Project report](docs/report.pdf)
+[GitHub repository](https://github.com/uniquepersun/SFP) · [Project report](docs/report.pdf)
 
 ## Explore two completed builds
 
