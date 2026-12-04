@@ -81,7 +81,8 @@ def write(design: Design, path: Path) -> Path:
             px, py = pins[num]
             body.append(f'\t(label "{net}" (at {x + px:g} {y - py:g} 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "{_id()}"))')
         for num, (px, py) in pins.items():  # shortcut: only spare GPIO-like pins get auto no-connect; power/input stay ERC errors
-            if num not in c.pins and types[num] == "bidirectional":
+            pico_unused = c.symbol == "MCU_Module:RaspberryPi_Pico" and num in {"30", "33", "35", "37", "39", "40"}
+            if num not in c.pins and (types[num] == "bidirectional" or pico_unused):
                 body.append(f'\t(no_connect (at {x + px:g} {y - py:g}) (uuid "{_id()}"))')
     text = (f'(kicad_sch (version 20251028) (generator "hwagent") (generator_version "0.1") (uuid "{root}") (paper "A3")\n'
             f'\t(lib_symbols\n' + "\n".join(syms.values()) + '\n\t)\n' + "\n".join(body) +

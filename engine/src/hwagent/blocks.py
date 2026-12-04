@@ -25,6 +25,7 @@ class Ctx:
     gpio_pool: dict = field(default_factory=dict)  # gpio name -> pad number on the MCU
     gpio_used: list = field(default_factory=list)  # (gpio name, net)
 
+    analog_inputs: int = 0  # reserve ADC-capable pins before allocating digital peripherals
     analog_pads: list[str] = field(default_factory=list)
 
     def ref(self, prefix: str) -> str:
@@ -72,8 +73,7 @@ def esp32c3_core(ctx: Ctx, v="3V3", gnd="GND") -> list[Component]:
                   pins={"1": v, "9": gnd, "19": gnd, "2": "EN", "8": "BOOT", "11": "ESP_RX", "12": "ESP_TX",
                         "3": "SDA", "4": "SCL", "16": "IO2", "7": "IO8"})
     ctx.mcu, ctx.gpio_pool = u, dict(ESP32C3_GPIO)
-    for pad in ctx.analog_pads:
-        del ctx.gpio_pool[pad]
+    ctx.analog_pads = [ctx.gpio_pool.pop(gpio) for gpio in ("IO3", "IO1")[:ctx.analog_inputs]]
     return [
         u,
         ctx.res("10k", v, "IO2"), ctx.res("10k", v, "IO8"),  # strapping pins: Espressif minimal-system pull-ups (verify vs datasheet)
@@ -87,7 +87,22 @@ def esp32c3_core(ctx: Ctx, v="3V3", gnd="GND") -> list[Component]:
     ]
 
 
+def pico_core(ctx: Ctx) -> list[Component]:
+    pins = {pad: "GND" for pad in ("3", "8", "13", "18", "23", "28", "38")}
+    pins.update({"36": "3V3"})
+    pico = Component(ref=ctx.ref("U"), symbol="MCU_Module:RaspberryPi_Pico", value="Raspberry Pi Pico",
+                     mpn="SC0915", footprint="Module:RaspberryPi_Pico_Common_SMD", edge="top", pins=pins)
+    ctx.mcu = pico
+    ctx.gpio_pool = {f"GP{i}": str(pad) for i, pad in enumerate((1, 2, 4, 5, 6, 7, 9, 10, 11, 12,
+                                                                  14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27, 29))
+                     if i not in (4, 5)}
+    ctx.analog_pads = ["31", "32"][:ctx.analog_inputs]
+    return [pico]
+
+
 def i2c_header(ctx: Ctx, v="3V3", gnd="GND") -> list[Component]:
+    if ctx.mcu and ctx.mcu.symbol == "MCU_Module:RaspberryPi_Pico":
+        ctx.mcu.pins.update({"6": "SDA", "7": "SCL"})
     return [Component(ref=ctx.ref("J"), symbol="Connector:Conn_01x04_Pin", value="I2C sensor", footprint=FP_HDR.format(n=4),
                       pins={"1": v, "2": gnd, "3": "SDA", "4": "SCL"}),
             ctx.res("4.7k", v, "SDA"), ctx.res("4.7k", v, "SCL")]
@@ -95,9 +110,8 @@ def i2c_header(ctx: Ctx, v="3V3", gnd="GND") -> list[Component]:
 
 def sensor_input(ctx: Ctx, net: str) -> None:
     if ctx.mcu is None:
-        raise ValueError("sensor input requires esp32c3_core first")
-    gpio = ctx.analog_pads.pop(0)
-    ctx.mcu.pins[ESP32C3_GPIO[gpio]] = net
+        raise ValueError("sensor input requires a controller first")
+    ctx.mcu.pins[ctx.analog_pads.pop(0)] = net
 
 
 def board_temperature(ctx: Ctx) -> list[Component]:
@@ -144,6 +158,7 @@ class Block:
 
 
 BLOCKS: dict[str, Block] = {
+    "pico_core": Block(pico_core, "Original Raspberry Pi Pico (RP2040) soldered to a carrier. Built-in micro-USB power/data and 3.3 V regulator. No wireless.", provides=("3V3",)),
     "usb_c_power": Block(usb_c_power, "USB-C power-only input (5 V on VBUS). Sits on a board edge with a wall opening.",
                          provides=("VBUS",), power_nets=("VBUS", "GND")),
     "ldo_3v3": Block(ldo_3v3, "AMS1117 3.3 V regulator from VBUS (800 mA).", requires=("VBUS",), provides=("3V3",)),
@@ -155,9 +170,9 @@ BLOCKS: dict[str, Block] = {
                                requires=("3V3",)),
     "analog_sensor_header": Block(analog_sensor_header, "3-pin header for an external 3.3 V analog sensor or soil probe. Requires an external module.",
                                  requires=("3V3",)),
-    "status_led": Block(status_led, "One LED on its own GPIO. Use once per LED wanted.", requires=("3V3",), unique=False,
+    "status_led": Block(status_led, "One populated onboard LED and series resistor on its own GPIO. Use once per LED wanted.", requires=("3V3",), unique=False,
                         params='{"label": "green"}', keys=("label",)),
-    "user_button": Block(user_button, "One push button on its own GPIO with pull-up. Use once per button wanted.",
+    "user_button": Block(user_button, "One populated onboard push button on its own GPIO with pull-up. Use once per button wanted.",
                          requires=("3V3",), unique=False, params='{"label": "USER"}', keys=("label",)),
 }
 
@@ -172,8 +187,10 @@ def assemble(name: str, items: list[tuple[str, dict]]) -> Design:
     if len(items) > MAX_BLOCKS:
         raise ValueError(f"{len(items)} blocks is over the limit of {MAX_BLOCKS}")
     ctx, comps, provided, power = Ctx(), [], set(), []
-    sensor_count = len({bid for bid, _ in items} & {"board_temperature", "analog_sensor_header"})
-    ctx.analog_pads = ["IO3", "IO1"][:sensor_count]
+    block_ids = {bid for bid, _ in items}
+    ctx.analog_inputs = len(block_ids & {"board_temperature", "analog_sensor_header"})
+    if "pico_core" in block_ids and block_ids & {"esp32c3_core", "usb_c_power", "ldo_3v3"}:
+        raise ValueError("Pico uses its onboard USB and regulator. Choose one controller and its own power circuit.")
     seen: set[str] = set()
     for bid, params in items:
         if bid not in BLOCKS:
@@ -192,7 +209,7 @@ def assemble(name: str, items: list[tuple[str, dict]]) -> Design:
         provided |= set(b.provides)
         power += [n for n in b.power_nets if n not in power]
     if ctx.mcu is None:
-        raise ValueError("no MCU block: include esp32c3_core")
+        raise ValueError("no MCU block: choose esp32c3_core or pico_core")
     return Design(name=name, components=comps, power_nets=power)
 
 

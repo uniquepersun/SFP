@@ -52,3 +52,14 @@ def test_led_and_button_board_is_erc_clean(tmp_path):
     d = assemble("t", CORE + [("i2c_header", {}), ("status_led", {}), ("status_led", {}), ("user_button", {})])
     errs = [v for v in erc.run_erc(kicad_sch.write(d, tmp_path / "t.kicad_sch")) if v["severity"] == "error"]
     assert errs == [], errs
+
+
+def test_pico_uses_its_own_supply_and_peripheral_pins():
+    design = assemble("pico", [(bid, {}) for bid in (
+        "pico_core", "i2c_header", "status_led", "user_button", "board_temperature", "analog_sensor_header")])
+    pico = design.components[0]
+    assert pico.symbol == "MCU_Module:RaspberryPi_Pico"
+    assert {pad: pico.pins[pad] for pad in ("1", "2", "6", "7", "31", "32", "36")} == {
+        "1": "LED1", "2": "BTN1", "6": "SDA", "7": "SCL", "31": "TEMP_ADC", "32": "SENSOR_ADC", "36": "3V3"}
+    with pytest.raises(ValueError, match="onboard USB"):
+        assemble("mixed", CORE + [("pico_core", {})])
